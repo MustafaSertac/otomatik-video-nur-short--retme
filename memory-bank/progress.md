@@ -9,10 +9,11 @@ _Son güncelleme: 2026-12-27_
 - Sahne listesinden SRT üretimi
 - Kurulum, uygulama ve entegrasyon belgeleri
 - 14 bölümlük animasyon ve oynatıcı
-- Stüdyo: Rust arka uç, Next.js panel, çift tıkla açılan `baslat.cmd`. Rust testleri: 16 saf, uçtan uca stüdyo, 10 bölümlük akış, Redis'siz çalışma; hepsi geçiyor (2026-12-27)
+- Stüdyo: Rust arka uç, Next.js panel, çift tıkla açılan `baslat.cmd`. Rust testleri: 17 saf, uçtan uca stüdyo, 10 bölümlük akış, Redis'siz çalışma; hepsi geçiyor (2026-12-27)
 - Akışlar: 8 adım, dört erişim yöntemi, onay, konu listesi, sürdürme; biten videoyu revize etme ve yeniden üretme, önceki sürümler
 - Doğa videoları: Wikimedia kaynağı (iletişim adresi ister), izin ayarı, siteden elle indirip ekleme. Gerçek arama ve bir şelale videosunun indirilmesi denendi (2026-12-27)
 - Gerçek denemeler (Claude CLI, 2026-12-27): bir yarı otomatik ve iki konuluk tam otomatik çöp adam videosu tamamlandı, 32–49 sn. Kodlama 4–7 dk, film başına yaklaşık 80–120 bin belirteç. Su Mürekkebi stiliyle 61 sn'lik film: onay dışında 14 dk, 168 bin belirteç
+- Doğal insan hareketi: planlı adımlar, gövde ağırlığı, sırayla yerleşen eklemler, art arda kare denetimi. Eski dört Çöp Adam filminin koduyla ölçüldü: basan ayağın kayması film 1'de 1.768 pikselden 15'e, film 6'da 1.860'tan 0'a indi (2026-12-27)
 - Altyazı zamanlaması: ilk videonun elle bulunan 12 sınırının 12'si ±0,3 sn içinde
 - Yeni bilgisayar denemesi: boş veritabanı ve boş ses alanıyla seed yüklendi, kayıt indirildi
 - Stil denetimi: 99 örnekten 72'si bu bilgisayarda kare çizdi (eksik yazı tiplerinin yerine sistem yazı tipiyle). 27'si denenemedi: örnekleri depoda bulunmayan görsel, veri veya sayfa istiyor. Çizim motoru hatası görülmedi
@@ -24,6 +25,7 @@ _Son güncelleme: 2026-12-27_
 
 ## Doğrulanmamış
 
+- Yeni hareket kurallarıyla yapay zekânın yazdığı film; kütüphane stillerinde `hareket.js` kullanımı
 - Pexels ve Pixabay araması (API anahtarı yok); gerçek Claude, OpenAI ve Gemini API anahtarları (yalnız sahte sunucuyla denendi); NASA ve The Met'te gerçek arama denendi, gerçek indirme denenmedi
 - Ekran kartıyla kodlama (kurulu sürücü eski)
 - Farklı bir telefonda uçtan uca üretim (README'de belirtiliyor)

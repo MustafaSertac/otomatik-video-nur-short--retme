@@ -167,3 +167,11 @@ fn nature_videos_are_free_to_use() {
     assert_eq!((found[0].credit.as_str(), found[0].download.as_deref()), ("Ali & Veli / Wikimedia Commons / CC BY 4.0", Some("https://upload.wikimedia.org/a.1080p.webm")));
     assert!(stock::guard("https://upload.wikimedia.org/a.webm").is_ok() && stock::guard("https://wikimedia.org.example.com/a.webm").is_err());
 }
+
+#[test]
+fn walking_feet_stay_planted() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("server");
+    let root = if root.is_dir() { root } else { env!("CARGO_MANIFEST_DIR").into() };
+    let out = std::process::Command::new("node").arg(root.join("tests/hareket.mjs")).arg(root.join("kits/hareket.js")).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+}

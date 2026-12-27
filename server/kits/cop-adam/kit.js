@@ -1,4 +1,5 @@
 // Çöp adam çizim seti. Film dosyası yalnız sahneleri yazar; figür, eşya, ışık ve geçiş buradadır.
+import { eklem, planla } from './hareket.js';
 const W = 1080, H = 1920, TAU = Math.PI * 2;
 export const RENK = { murekkep: '#f3ead6', kehribar: '#ffbe5c', kirmizi: '#e86e5c', soluk: '#6e8a8e', mavi: '#80bed6', yesil: '#8cc882', zemin: '#11252b', dolgu: '#22424a' };
 const R = c => RENK[c] || c;
@@ -24,7 +25,7 @@ export const POZ = {
   otur: { kol: [[80, 40], [60, 20]], bacak: [[8, 92], [2, 88]] },
   bagdas: { kol: [[125, 60], [55, 120]], bacak: [[158, 20], [22, 160]] },
   diz: { kol: [[118, 60], [62, 120]], bacak: [[62, 172], [56, 170]] },
-  yuru: { kol: [[90, 75], [90, 75]], bacak: [[90, 95], [90, 95]], yuru: 1 },
+  yuru: { kol: [[112, 98], [68, 82]], bacak: [[99, 95], [81, 85]], yuru: 1 },
 };
 
 export class Kalem {
@@ -68,33 +69,71 @@ export class Kalem {
 
   /**
    * Kişi. x,y ayakların yeri. boy 1 iken yaklaşık 445 piksel uzundur.
-   * poz: POZ adı veya {kol, bacak, egil}; pozdan + gecis (0-1): iki poz arası hareket
+   * poz: POZ adı veya {kol, bacak, egil}; pozdan + gecis (0-1): iki poz arası hareket. Önce gövde, sonra üst kol, en son el yerleşir.
+   * Adımları x'in değişmesinden kendisi atar, durunca ayaklarını toplar. yol: kişi yerinde kalıp zemin kayıyorsa kayan mesafe (piksel).
    * yuz: duz mutlu sakin uzgun agla saskin konus ye uyku; bak: -1..1; yon: -1 sola döner; bas: takke, ortu; sakal: true
    * yat: 1 ise yatar (x,y yatağın üstündeki bel noktası). Döner: {bas:[x,y], eller:[[x,y],[x,y]], bel:[x,y]}
    */
-  kisi({ x, y, boy = 1, poz = 'dur', pozdan, gecis = 1, yuz = 'duz', bak = 0, yon = 1, egil, renk = 'murekkep', bas, sakal, titre = 0, yat = 0, nefes = 1, saydam = 1, elde }) {
-    if (saydam <= 0) return { bas: [x, y], eller: [[x, y], [x, y]], bel: [x, y] };
-    const al = p => typeof p === 'string' ? POZ[p] || POZ.dur : { ...POZ.dur, ...p }, B = al(poz), A = pozdan ? al(pozdan) : B, g = sinir(gecis), t = this.t;
-    const kar = (a, b) => a.map((u, i) => u.map((v, j) => { let f = b[i][j] - v; f = ((f + 540) % 360) - 180; return v + f * g; }));
-    let kol = kar(A.kol, B.kol), bacak = kar(A.bacak, B.bacak), e = (egil ?? ara(A.egil || 0, B.egil || 0, g)) * boy;
-    const yur = ara(A.yuru || 0, B.yuru || 0, g);
-    if (yur) { const s = Math.sin(t * 6.4) * yur; bacak = [[90 + 26 * s, 90 + 26 * s + 26 * Math.max(0, -Math.cos(t * 6.4)) * yur], [90 - 26 * s, 90 - 26 * s + 26 * Math.max(0, Math.cos(t * 6.4)) * yur]]; kol = [[90 - 24 * s, 78 - 24 * s], [90 + 24 * s, 78 + 24 * s]]; e += 8 * boy; }
-    if (titre) x += Math.sin(t * 45) * titre;
-    const c = this.c, k = boy, w = Math.max(5, 10 * k), kc = { renk, kalin: w, titre: 1.2 }, m = c.getTransform();
-    c.save(); c.globalAlpha *= sinir(saydam); c.translate(x, y); if (yon < 0) c.scale(-1, 1); if (yat) { c.rotate(-Math.PI / 2 * yat); c.translate(0, 150 * k * yat); }
+  kisi({ x, y, boy = 1, poz = 'dur', pozdan, gecis = 1, yuz = 'duz', bak = 0, yon = 1, egil, renk = 'murekkep', bas, sakal, titre = 0, yat = 0, nefes = 1, saydam = 1, elde, yol = 0 }) {
+    if (saydam <= 0) return { bas: [x, y], eller: [[x, y], [x, y]], bel: [x, y], omuz: [x, y] };
+    const al = p => typeof p === 'string' ? POZ[p] || POZ.dur : { ...POZ.dur, ...p }, B = al(poz), A = pozdan ? al(pozdan) : B, g = sinir(gecis), k = boy;
+    // Eklemler sırayla hareket eder: gövde ve bacak, üst kol, alt kol. g 0 ve 1 iken sonuç pozun kendisidir.
+    const govde = sinir(g * 1.35), ust = sinir(g * 1.2), alt = sinir((g - .16) / .84), kolG = [ust, alt + .22 * Math.sin(Math.PI * alt) * alt * (1 - alt)];
+    const kar = (a, b, w) => a.map((u, i) => u.map((v, j) => { let f = b[i][j] - v; f = ((f + 540) % 360) - 180; return v + f * w[j]; }));
+    let kol = kar(A.kol, B.kol, kolG), e = (egil ?? ara(A.egil || 0, B.egil || 0, govde)) * k;
+    const bacak = kar(A.bacak, B.bacak, [govde, govde]), yur = ara(A.yuru || 0, B.yuru || 0, govde);
+    const ayakta = !yat && bacak.flat().every(a => a > 55 && a < 125), imza = `${bas || ''}|${sakal ? 1 : 0}`;
+    this.kayit?.push({ x, y, boy, d: x + yol, ayakta, imza });
+    const iz = this._iz(x, y, boy, imza), t = this.t + (iz?.faz || 0);
     const uc = (p, a, L) => [p[0] + L * Math.cos(D(a)), p[1] + L * Math.sin(D(a))];
-    const ayak = bacak.map(b => { const d = uc([0, 0], b[0], 77 * k); return [d, uc(d, b[1], 75 * k)]; }), bel = [0, -Math.max(...ayak.flat().map(p => p[1]))];
-    const nf = Math.sin(t * 2.1) * 2.2 * k * nefes, boyun = [bel[0] + e, bel[1] - 168 * k + Math.abs(e) * .32 + nf], omuz = [boyun[0] - e * .1, boyun[1] + 22 * k], kafa = [boyun[0] + e * .38, boyun[1] - 60 * k + Math.abs(e) * .12];
+    let ayak = bacak.map(b => { const d = uc([0, 0], b[0], 77 * k); return [d, uc(d, b[1], 75 * k)]; });
+    const boyu = Math.max(...ayak.flat().map(p => p[1])), bel = [0, -boyu], durus = ayak.map(a => yon * a[1][0]);
+    let adim = null;
+    if (ayakta) {
+      const o = yon < 0 ? [durus[1], durus[0]] : durus, sira = yon < 0 ? [1, 0] : [0, 1], oku = s => iz.plan(s, o);
+      adim = iz?.plan(this.yt, o, x + yol); const w = adim?.yuru || 0, on = (adim?.yon || 1) * yon;
+      // Ağırlık dururken bir ayaktan ötekine geçer, yürürken adımla alçalıp yükselir
+      bel[0] = Math.sin(t * .83) * 4 * k * nefes * (1 - w); bel[1] += (adim?.cokme || 0) + (.2 + .15 * Math.cos(t * 1.66)) * k * nefes * (1 - w);
+      ayak = ayak.map(([d, u], i) => {
+        const y0 = u[1] - boyu, v = adim ? [yon * adim.ayak[sira[i]][0], adim.ayak[sira[i]][1] + y0] : [u[0], y0];
+        const duz = Math.sign(d[0] * u[1] - d[1] * u[0]) || 1, a = eklem(bel, v, 77 * k, 75 * k, duz), b = eklem(bel, v, 77 * k, 75 * k, on);
+        return [[ara(a.orta[0], b.orta[0], w) - bel[0], ara(a.orta[1], b.orta[1], w) - bel[1]], [a.uc[0] - bel[0], a.uc[1] - bel[1]]];
+      });
+      if (w > 0) {
+        e += yon * Math.tan(D(adim.egim)) * 168 * k;
+        const kol0 = oku(this.yt - .04).salla, kol1 = oku(this.yt - .11).salla;
+        kol = kol.map(([a, b], i) => {
+          // Serbest sarkan kol salınır; bir iş yapan kol yerinde kalır
+          const bos = Math.min(...[a, b].map(q => 1 - gec(Math.abs(q - 90), 26, 46))), m = ara(16 * bos, 27, yur) * w, s0 = yon * kol0[sira[i]], s1 = yon * kol1[sira[i]], c = w * Math.max(yur, bos * .8);
+          return [ara(a, 90, c) - m * s0, ara(b, 90, c) - m * s1 - on * c * (12 + 14 * Math.max(0, on * s1))];
+        });
+      }
+    }
+    if (titre) x += Math.sin(this.t * 45) * titre;
+    const c = this.c, w = Math.max(5, 10 * k), kc = { renk, kalin: w, titre: 1.2 }, m = c.getTransform();
+    c.save(); c.globalAlpha *= sinir(saydam); c.translate(x, y); if (yon < 0) c.scale(-1, 1); if (yat) { c.rotate(-Math.PI / 2 * yat); c.translate(0, 150 * k * yat); }
+    const nf = Math.sin(t * 2.1) * 2.2 * k * nefes, boyun = [bel[0] * .45 + e, bel[1] - 168 * k + Math.abs(e) * .32 + nf], omuz = [boyun[0] - e * .1, boyun[1] + 22 * k], kafa = [boyun[0] + e * .38, boyun[1] - 60 * k + Math.abs(e) * .12];
     ayak.forEach(([d, u]) => this.cizgi([bel, [bel[0] + d[0], bel[1] + d[1]], [bel[0] + u[0], bel[1] + u[1]]], kc));
     this.cizgi([bel, [(bel[0] + boyun[0]) / 2 - e * .08, (bel[1] + boyun[1]) / 2], boyun], { ...kc, yumusak: true });
     const el = kol.map(([a, b]) => { const d = uc(omuz, a, 77 * k), h = uc(d, b, 72 * k); this.cizgi([omuz, d, h], kc); return h; });
-    this._kafa(kafa, k, w, { renk, yuz, bak, bas, sakal });
+    this._kafa(kafa, k, w, { renk, yuz, bak, bas, sakal, t });
     const n = c.getTransform(), dis = p => { const q = m.inverse().multiply(n).transformPoint(new DOMPoint(...p)); return [q.x, q.y]; };
     if (elde) elde(this, el);
     c.restore(); return { bas: dis(kafa), eller: el.map(dis), bel: dis(bel), omuz: dis(omuz) };
   }
-  _kafa([x, y], k, w, { renk, yuz, bak, bas, sakal }) {
-    const t = this.t, i = { renk, kalin: Math.max(4, 6 * k), titre: .7 };
+  /** Bu kişinin çekim boyunca izlediği yol ve adım planı */
+  _iz(x, y, boy, imza) {
+    let en = 60, iz = null;
+    for (const i of this.izler || []) {
+      const u = (this.yt - i.bas) / i.h; if (i.imza !== imza || u < -1.01 || u > i.d.length + .01) continue;
+      const q = sinir(u, 0, i.d.length - 1), a = Math.floor(q), b = Math.min(a + 1, i.d.length - 1), f = q - a;
+      const uzak = Math.abs(ara(i.x[a], i.x[b], f) - x) + Math.abs(ara(i.y[a], i.y[b], f) - y) + 300 * Math.abs(ara(i.boy[a], i.boy[b], f) - boy);
+      if (uzak < en) { en = uzak; iz = i; }
+    }
+    return iz;
+  }
+  _kafa([x, y], k, w, { renk, yuz, bak, bas, sakal, t = this.t }) {
+    const i = { renk, kalin: Math.max(4, 6 * k), titre: .7 };
     if (bas === 'ortu') this.cizgi([[x - 70 * k, y + 78 * k], [x - 74 * k, y - 10 * k], [x - 40 * k, y - 72 * k], [x + 40 * k, y - 72 * k], [x + 74 * k, y - 10 * k], [x + 70 * k, y + 78 * k]], { renk, kalin: w, dolgu: 'dolgu', yumusak: true, kapali: true });
     this.daire(x, y, 58 * k, { renk, kalin: w, dolgu: 'zemin' });
     if (bas === 'takke') this.cizgi([[x - 52 * k, y - 26 * k], [x - 46 * k, y - 62 * k], [x, y - 78 * k], [x + 46 * k, y - 62 * k], [x + 52 * k, y - 26 * k]], { renk, kalin: w * .8, dolgu: 'dolgu', yumusak: true, kapali: true });
@@ -177,11 +216,30 @@ export function film(cekimler) {
   const plan = cekimler.map(c => { const [a, b = a] = [c.sahne[0], c.sahne.at(-1)]; if (a !== sira || b < a || !bul(b)) throw new Error(`Çekimler 1. sahneden ${veri.sahneler.length}. sahneye sıralı olmalı; ${a}-${b} yanlış yerde`); sira = b + 1; return { ...c, bas: bul(a).bas, son: bul(b).son }; });
   if (sira !== veri.sahneler.length + 1) throw new Error(`${sira}. sahneden sonrası çizilmemiş`);
   const fon = ctx.createLinearGradient(0, 0, 0, H); fon.addColorStop(0, '#0c1c21'); fon.addColorStop(1, '#162e34');
+  // Her çekim önce görünmez bir tuvalde baştan sona oynatılır; kişilerin yolu çıkarılıp adımları planlanır.
+  const bos = document.createElement('canvas'); bos.width = bos.height = 1;
+  const an = c => ({ an: id => bul(id).bas - c.bas, bit: id => bul(id).son - c.bas, son: c.son - c.bas });
+  const izle = c => {
+    const kuru = new Kalem(bos.getContext('2d')), sure = c.son - c.bas, n = Math.max(1, Math.ceil(sure / .05)), h = sure / n, izler = [];
+    for (let i = 0; i <= n; i++) {
+      kuru.c.setTransform(1, 0, 0, 1, 0, 0); kuru.c.globalAlpha = 1; kuru.kayit = []; kuru.basla(c.bas + i * h); kuru.c.save(); c.ciz(kuru, i * h, an(c)); kuru.c.restore();
+      const acik = izler.filter(z => z.i0 + z.d.length === i);
+      for (const r of kuru.kayit) {
+        const uzak = z => Math.abs(z.x.at(-1) - r.x) + Math.abs(z.y.at(-1) - r.y) + 300 * Math.abs(z.boy.at(-1) - r.boy);
+        let z = acik.filter(z => z.imza === r.imza && z.d.length === i - z.i0 && uzak(z) < 90).sort((a, b) => uzak(a) - uzak(b))[0];
+        if (!z) izler.push(z = { i0: i, bas: i * h, h, imza: r.imza, x: [], y: [], boy: [], d: [], izin: [], faz: (r.x * .013 + r.boy * 5.3) % 3 });
+        for (const ad of ['x', 'y', 'boy', 'd']) z[ad].push(r[ad]); z.izin.push(r.ayakta);
+      }
+    }
+    for (const z of izler) z.plan = planla(z.d.length > 1 ? z.d : [z.d[0], z.d[0]], z.izin, z.bas, h, 152 * z.boy.reduce((a, b) => a + b, 0) / z.boy.length);
+    return izler;
+  };
+  for (const c of plan) c.izler = izle(c);
   window.DUR = veri.sure;
   window.render = T => {
     const i = Math.max(0, plan.findLastIndex(c => T >= c.bas - 1e-6)), c = plan[i], t = Math.max(0, T - c.bas);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = fon; ctx.fillRect(0, 0, W, H);
-    k.basla(T); ctx.save(); c.ciz(k, t, { an: id => bul(id).bas - c.bas, bit: id => bul(id).son - c.bas, son: c.son - c.bas }); ctx.restore(); ctx.globalAlpha = 1;
+    k.basla(T); k.izler = c.izler; k.yt = t; ctx.save(); c.ciz(k, t, an(c)); ctx.restore(); ctx.globalAlpha = 1;
     // Çekim geçişi: kısa kararma
     const g = Math.max(i ? 1 - t / .22 : 0, i < plan.length - 1 ? 1 - (c.son - T) / .18 : 0);
     if (g > 0) { ctx.globalAlpha = sinir(g); ctx.fillStyle = fon; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
