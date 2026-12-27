@@ -12,6 +12,10 @@ Ders kayıtlarından kısa video hazırlayan, teknik bilgisi olması gerekmeyen 
 
 Ajanlar birbirine erişemiyorsa kullanıcı devir notunu ve dosyaları elle taşır.
 
+## Ayarlar
+
+Kullanıcı `ayarlar.html` sayfasında ses, döküm, görsel, video ve senaryo aracını seçer, mesajı kopyalayıp Video ajanına yapıştırır. Hedef: teknik bilgi olmadan, telefonda, hazır seçimle iki dokunuş.
+
 ## Belgeler
 
 - `README.md`: tanıtım, paket seçimi, kurulum

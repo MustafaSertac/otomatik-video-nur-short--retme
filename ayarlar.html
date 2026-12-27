@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ayarlar • Video Ekibi</title>
+<meta name="description" content="Ses, döküm, görsel, video ve senaryo için hangi yapay zekânın kullanılacağını seçin.">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#111718;color:#f7f4e9;font:17px/1.5 system-ui}
+main{width:min(92%,640px);margin:0 auto;padding:20px 0 170px}
+a{color:#bcebbb}
+.back{display:inline-block;padding:10px 0}
+h1{font:normal clamp(40px,10vw,60px)/1.05 Georgia,serif;letter-spacing:-.03em;margin:12px 0 10px}
+h2{font-size:20px;margin:34px 0 12px}
+p{margin:0 0 12px;color:#c4ceca}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #ffcd81;outline-offset:2px}
+
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.presets button{display:flex;flex-direction:column;text-align:left;background:#1b2425;color:inherit;border:2px solid #374142;border-radius:12px;padding:14px}
+.presets button:hover{border-color:#7c9a86}
+.presets button[aria-pressed=true]{border-color:#bcebbb;background:#21322a}
+.presets b,.presets span{display:block}
+.presets span{font-size:14px;line-height:1.4;color:#c4ceca;margin-top:4px}
+
+.group{scroll-margin:12px 0 120px;border:1px solid #374142;border-radius:12px;margin-bottom:10px;background:#1b2425}
+summary{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;cursor:pointer;list-style:none;border-radius:12px}
+summary::-webkit-details-marker{display:none}
+summary span{flex:1;min-width:0;overflow-wrap:anywhere}
+summary small{display:block;font-size:14px;color:#abb9b6}
+summary b{color:#bcebbb}
+summary::after{content:'Değiştir';font-size:14px;color:#c4ceca}
+details[open]>summary::after{content:'Kapat'}
+fieldset{border:0;margin:0;padding:0 10px 12px;min-width:0}
+legend{padding:0 6px 8px;font-size:15px;color:#c4ceca}
+.option{display:flex;gap:12px;align-items:flex-start;padding:12px 8px;border-top:1px solid #2c3637;cursor:pointer}
+.option:hover{background:#232e2f}
+.option input{flex:none;width:22px;height:22px;margin:2px 0 0;accent-color:#bcebbb}
+.option b,.option em{display:block}
+.option em{font-style:normal;font-size:15px;line-height:1.4;color:#c4ceca}
+.other{padding:2px 8px 6px 42px}
+.other input{width:100%;padding:12px;border-radius:8px;border:1px solid #7b8987;background:#111718;color:inherit}
+.other small{display:block;margin-top:6px;font-size:14px;color:#abb9b6}
+
+ol,ul{margin:0;padding-left:24px;color:#c4ceca}
+li{margin:8px 0}
+li b{color:#f7f4e9}
+.message summary{padding-inline:16px}
+.message summary::after{content:'Göster'}
+.message[open] summary::after{content:'Gizle'}
+textarea{display:block;width:calc(100% - 24px);height:330px;margin:0 12px 12px;padding:12px;border:1px solid #374142;border-radius:8px;background:#111718;color:inherit;font:15px/1.5 system-ui;resize:vertical}
+.plain{background:none;border:0;color:#bcebbb;text-decoration:underline;padding:12px 0;margin-right:22px}
+
+.bar{position:fixed;inset:auto 0 0;background:#0b0f10;border-top:1px solid #374142;padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
+.bar div{width:min(92%,640px);margin:auto}
+.bar button{width:100%;min-height:54px;border:0;border-radius:10px;background:#bcebbb;color:#11271d;font-weight:700;font-size:18px}
+.bar button:hover{background:#fff}
+.bar p{margin:0 0 8px;font-size:15px;text-align:center;color:#f7f4e9}
+.bar p.error{color:#ffcd81}
+
+@media(max-width:560px){.presets{grid-template-columns:1fr}.presets button{padding:12px 14px}}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="index.html">← Video Ekibi</a>
+<h1>Ayarlar</h1>
+<p>Hangi iş için hangi yapay zekâ kullanılsın? Seçin, kopyalayın, Video ajanına gönderin.</p>
+<noscript><p><b>Bu sayfa için tarayıcınızda JavaScript açık olmalı.</b></p></noscript>
+
+<h2>Hazır seçimle başlayın</h2>
+<div class="presets" id="presets"></div>
+
+<h2>İsterseniz tek tek değiştirin</h2>
+<div id="groups"></div>
+
+<h2>Size gerekenler</h2>
+<ul id="needs"></ul>
+
+<h2>Kopyaladıktan sonra</h2>
+<ol>
+<li>OpenBot’ta <b>Video</b> ajanının sohbetini açın.</li>
+<li>Mesajı yapıştırıp gönderin. Ajan, hangi araçların eksik olduğunu söyler.</li>
+<li id="model"></li>
+</ol>
+
+<h2>Gönderilecek mesaj</h2>
+<details class="group message" id="preview"><summary><span>Göndermeden önce okuyun</span></summary>
+<textarea id="message" readonly aria-label="Gönderilecek mesaj"></textarea></details>
+<button class="plain" id="download">Dosya olarak indir</button><button class="plain" id="reset">Baştan başla</button>
+<p>Seçimleriniz yalnız bu tarayıcıda saklanır. Bu sayfa şifre veya API anahtarı istemez.</p>
+</main>
+<div class="bar"><div><p id="status" role="status" hidden></p><button id="copy">Ayarları kopyala</button></div></div>
+
+<!-- Seçeneklerin tek kaynağı. name değerleri mesaja ve uretim-ayarlari.json dosyasına aynen yazılır. -->
+<script type="application/json" id="catalog">
+{
+  "groups": [
+    {"key": "ses", "title": "Ses", "ask": "Videoda kimin sesi duyulsun?", "options": [
+      {"name": "Özgün ses", "note": "Kayıttaki konuşma olduğu gibi kalır."},
+      {"name": "ElevenLabs", "note": "Yazıdan Türkçe seslendirme üretir.", "need": "ElevenLabs hesabı"},
+      {"name": "Sessiz", "note": "Konuşma olmaz, yalnız altyazı görünür."}
+    ]},
+    {"key": "dokum", "title": "Sesten yazıya", "ask": "Konuşmayı yazıya kim çevirsin?", "options": [
+      {"name": "Whisper", "note": "Ücretsizdir. Ajanın çalıştığı bilgisayara kurulur.", "need": "Ajanın çalıştığı bilgisayarda kurulu Whisper"},
+      {"name": "ElevenLabs Scribe", "note": "Kurulum istemez, kayıt ElevenLabs’e yüklenir.", "need": "ElevenLabs hesabı"},
+      {"name": "Hazır döküm", "note": "Yazılı metni siz verirsiniz.", "need": "Kaydın zamanlı dökümü"}
+    ]},
+    {"key": "gorsel", "title": "Görsel", "ask": "Resimleri hangi yapay zekâ üretsin?", "options": [
+      {"name": "GPT Image", "note": "OpenAI’ın görsel aracı.", "need": "Görsel üretebilen OpenAI hesabı"},
+      {"name": "Nano Banana", "note": "Google’ın görsel aracı.", "need": "Görsel üretebilen Google hesabı"},
+      {"name": "FLUX", "note": "Black Forest Labs’in görsel aracı.", "need": "FLUX kullanan bir hesap"},
+      {"name": "Görsel üretme", "note": "Stok görüntü veya kendi çekimleriniz için uygundur."}
+    ]},
+    {"key": "video", "title": "Video", "ask": "Görüntüler nereden gelsin?", "options": [
+      {"name": "Google Flow (Veo)", "note": "Google’ın video aracı. İlk ve son kareden çekim üretir.", "need": "Google Flow kullanabilen bir Google hesabı"},
+      {"name": "Kling", "note": "Resimden hareketli çekim üretir.", "need": "Kling hesabı"},
+      {"name": "Runway", "note": "Resimden kısa çekim üretir.", "need": "Runway hesabı"},
+      {"name": "Stok video", "note": "Pexels gibi arşivlerden hazır çekim bulur."},
+      {"name": "Kendi çekimlerim", "note": "Klipleri siz verirsiniz.", "need": "Kendi video klipleriniz"}
+    ]},
+    {"key": "senaryo", "title": "Senaryo", "ask": "Senaryoyu hangi yapay zekâ yazsın?", "options": [
+      {"name": "Gemini", "note": "Standart paketteki seçim.", "need": "OpenBot’a bağlı Google (Antigravity) hesabı"},
+      {"name": "GPT", "note": "OpenAI’ın modeli.", "need": "OpenBot’a bağlı OpenAI (Codex) hesabı"},
+      {"name": "Claude", "note": "Anthropic’in modeli.", "need": "OpenBot’a bağlı Claude hesabı"}
+    ]}
+  ],
+  "presets": [
+    {"name": "Yapay zekâ ile", "note": "Görüntüleri yapay zekâ üretir.", "values": {"ses": "Özgün ses", "dokum": "Whisper", "gorsel": "GPT Image", "video": "Google Flow (Veo)", "senaryo": "Gemini"}},
+    {"name": "Stok videoyla", "note": "En az hesap gerektiren yol.", "values": {"ses": "Özgün ses", "dokum": "Whisper", "gorsel": "Görsel üretme", "video": "Stok video", "senaryo": "Gemini"}},
+    {"name": "Kendi çekimimle", "note": "Klipleri siz verirsiniz.", "values": {"ses": "Özgün ses", "dokum": "Whisper", "gorsel": "Görsel üretme", "video": "Kendi çekimlerim", "senaryo": "Gemini"}}
+  ]
+}
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const {groups, presets} = JSON.parse($('catalog').textContent);
+const STORE = 'video-ekibi-ayarlar';
+const OTHER = 'Diğer';
+const clean = s => s.replace(/\s+/g, ' ').trim().slice(0, 60);
+const known = (g, name) => g.options.find(o => o.name === name);
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+let values = {...presets[0].values};
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE)) || {};
+  for (const g of groups) if (typeof saved[g.key] === 'string') values[g.key] = clean(saved[g.key]);
+} catch {}
+
+const ui = {};
+for (const g of groups) {
+  const current = el('b');
+  const text = el('input', {type: 'text', maxLength: 60, placeholder: 'Aracın adı', autocomplete: 'off'});
+  text.setAttribute('aria-label', g.title + ' için aracın adı');
+  const other = el('div', {className: 'other', hidden: true}, text,
+    el('small', {textContent: 'Yalnız adını yazın. Şifre veya anahtar yazmayın.'}));
+  const radios = {};
+  const rows = [...g.options, {name: OTHER, note: 'Listede olmayan bir araç kullanın.'}].map(o => {
+    const radio = radios[o.name] = el('input', {type: 'radio', name: g.key});
+    radio.onchange = () => {
+      set(g.key, o.name === OTHER ? clean(text.value) : o.name);
+      if (o.name === OTHER) text.focus();
+    };
+    return el('label', {className: 'option'}, radio,
+      el('span', {}, el('b', {textContent: o.name}), el('em', {textContent: o.note})));
+  });
+  text.oninput = () => set(g.key, clean(text.value));
+  const box = el('details', {className: 'group'},
+    el('summary', {}, el('span', {}, el('small', {textContent: g.title}), current)),
+    el('fieldset', {}, el('legend', {textContent: g.ask}), ...rows, other));
+  box.ontoggle = () => {
+    if (!box.open) return;
+    for (const k in ui) if (k !== g.key) ui[k].box.open = false;
+    box.scrollIntoView({block: 'nearest'});
+  };
+  ui[g.key] = {box, current, text, other, radios};
+  $('groups').append(box);
+}
+
+const presetButtons = presets.map(p => {
+  const button = el('button', {type: 'button'}, el('b', {textContent: p.name}), el('span', {textContent: p.note}));
+  button.onclick = () => { values = {...p.values}; changed(); };
+  $('presets').append(button);
+  return button;
+});
+
+function set(key, value) { values[key] = value; changed(); }
+
+function changed() {
+  try { localStorage.setItem(STORE, JSON.stringify(values)); } catch {}
+  say('');
+  render();
+}
+
+function render() {
+  for (const g of groups) {
+    const {current, text, other, radios} = ui[g.key];
+    const isOther = !known(g, values[g.key]);
+    radios[isOther ? OTHER : values[g.key]].checked = true;
+    current.textContent = values[g.key] || 'Aracın adını yazın';
+    other.hidden = !isOther;
+    if (isOther && document.activeElement !== text) text.value = values[g.key];
+  }
+  presets.forEach((p, i) => presetButtons[i].setAttribute('aria-pressed',
+    groups.every(g => p.values[g.key] === values[g.key])));
+
+  const needs = new Set(groups.map(g => {
+    const option = known(g, values[g.key]);
+    return option ? option.need : values[g.key] && values[g.key] + ' erişimi';
+  }).filter(Boolean));
+  $('needs').replaceChildren(...[...needs, 'MP4 için ajanın çalıştığı yerde bir kurgu aracı']
+    .map(n => el('li', {textContent: n})));
+
+  $('model').replaceChildren('OpenBot’ta ', el('b', {textContent: 'Senaryo'}), ' ajanının ', el('b', {textContent: 'Model'}),
+    ' ekranında ', el('b', {textContent: values.senaryo || 'istediğiniz model'}),
+    ' seçili olsun. Bu seçim mesajla değişmez.');
+  $('message').value = message();
+}
+
+function message() {
+  return 'Üretim ayarlarım:\n' + groups.map(g => `- ${g.title}: ${values[g.key]}`).join('\n') +
+    '\n\nBu ayarları uretim-ayarlari.json olarak kaydet ve ekipteki ajanlara ilet. Henüz üretime başlama. ' +
+    'Önce bu araçlardan hangilerinin bağlı olduğunu ve neyin eksik olduğunu söyle.\n\n' +
+    'Seçtiğim araç bağlı değilse bana sormadan başkasını kullanma. ' +
+    'Ücretli işlem, dosya yükleme ve yayın için her seferinde iznimi al.';
+}
+
+function say(text, error = false) {
+  $('status').textContent = text;
+  $('status').hidden = !text;
+  $('status').classList.toggle('error', error);
+}
+
+function complete() {
+  const g = groups.find(g => !values[g.key]);
+  if (!g) return true;
+  ui[g.key].box.open = true;
+  ui[g.key].text.focus();
+  say(`${g.title} için aracın adını yazın.`, true);
+  return false;
+}
+
+$('copy').onclick = async () => {
+  if (!complete()) return;
+  let ok = false;
+  try { await navigator.clipboard.writeText($('message').value); ok = true; } catch {
+    $('preview').open = true;
+    $('message').focus();
+    $('message').select();
+    try { ok = document.execCommand('copy'); } catch {}
+  }
+  if (ok) say('Kopyalandı ✓ Şimdi Video ajanına yapıştırıp gönderin.');
+  else say('Otomatik kopyalanamadı. Seçili metni basılı tutup kopyalayın.', true);
+};
+
+$('download').onclick = () => {
+  if (!complete()) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(values, null, 2) + '\n'], {type: 'application/json'}));
+  el('a', {href: url, download: 'uretim-ayarlari.json'}).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+$('reset').onclick = () => {
+  values = {...presets[0].values};
+  for (const k in ui) { ui[k].box.open = false; ui[k].text.value = ''; }
+  changed();
+  scrollTo(0, 0);
+};
+
+render();
+</script>
+</body>
+</html>

@@ -59,6 +59,7 @@ Aynı çıktı adı tekrar kullanılırsa dosya yenilenir. Araç sesi dinlemez. 
 1. Örneğin kurumunuza uygun altyazı stili için [Dikey Kurgu becerisini](../agents/kurgu/skills/video-ekibi-kurgu/SKILL.md) değiştirin. Dosyanın başındaki `name` değerini ve klasör adını koruyun.
 2. [Profil dosyasındaki](../openbot-transfer.json) aynı ajanın `description` alanını da güncelleyin. İki metin birbirine ters düşmemeli. Model tercihini değiştirecekseniz kendi kurulumunuzda bulunan sağlayıcı, model kimliği ve desteklenen akıl yürütme düzeyini kullanın.
 3. `python3 tools/package.py` ile paketi oluşturun ve testleri tekrarlayın. Özel dosyalarınızı `work/` içinde tutun. Paketleyici yalnızca aktarım tanımını ve seçilen beceri dosyalarını alır. Talimatlara yazılan bilgiler paylaşılır.
-4. OpenBot dışındaki bir sisteme uyarlarken her SKILL.md dosyasının görev metnini ilgili rolün talimat alanına aktarın. Model ve dosya erişimini o sistemde ayrıca tanımlayın. ZIP, OpenBot aktarım biçimindedir.
+4. Ayarlar sayfasına seçenek eklemek için [ayarlar.html](../ayarlar.html) içindeki `catalog` bloğunu düzenleyin. `name` değeri mesaja ve `uretim-ayarlari.json` dosyasına aynen yazılır. İlk hazır seçim [örnek dosyayla](../examples/uretim-ayarlari.json) aynı kalmalıdır.
+5. OpenBot dışındaki bir sisteme uyarlarken her SKILL.md dosyasının görev metnini ilgili rolün talimat alanına aktarın. Model ve dosya erişimini o sistemde ayrıca tanımlayın. ZIP, OpenBot aktarım biçimindedir.
 
 [Hazır görev örnekleri](uygulama.md) · [Sorun giderme](kurulum.md)

@@ -7,6 +7,7 @@
 - OpenBot aktarım ZIP'i: standart, Codex ve Antigravity sürümleri
 - Ajan talimatları (`agents/`) ve profilleri (`openbot-transfer.json`)
 - Paketleme ve altyazı araçları, örnek proje, Türkçe belgeler
+- Üretim araçlarını seçtiren ayarlar sayfası (`ayarlar.html`)
 - İş akışını anlatan 14 bölümlük animasyon ve oynatıcı
 
 ## Kapsam dışı

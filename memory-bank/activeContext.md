@@ -4,9 +4,13 @@ _Son güncelleme: 2026-12-27_
 
 ## Şu an
 
-Memory bank oluşturuldu. Üzerinde çalışılan başka bir özellik kaydedilmedi.
+Ayarlar sayfası (`ayarlar.html`) ve ajanların ayarlara uyma kuralları eklendi. ZIP yeniden üretildi.
 
-## Son değişiklikler (2026-12-14)
+## Son değişiklikler (2026-12-27)
+
+- Beş üretim aracı için ayarlar sayfası, örnek dosya ve iki test eklendi.
+
+## Önceki değişiklikler (2026-12-14)
 
 - Altı ajan ve Türkçe kurulum rehberi eklendi.
 - Özelleştirilebilir paketleyici, SRT dönüştürücü, testler ve örnekler eklendi.
@@ -14,4 +18,5 @@ Memory bank oluşturuldu. Üzerinde çalışılan başka bir özellik kaydedilme
 
 ## Sıradaki adım
 
-Henüz belirlenmedi.
+- Ayarlar sayfasını telefondan açılacak bir adreste yayımlamak; GitHub dosyayı kod olarak gösterir.
+- README'deki v1.0.0 indirmeleri yeni ajan kurallarını içermiyor; yeni sürüm gerekir.

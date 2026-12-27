@@ -29,6 +29,15 @@ Her geçişte proje kodu ve sürüm taşınır. Kaynak değişirse eski doğrula
 
 `shotlist.json`: `id` 1'den sıralı; `start_sec` / `end_sec` film zamanı; sahneler boşluksuz ve çakışmasız; son sahne `duration_sec` ile biter; her sahne tek altyazıdır. `tools/subtitles.py` bunları denetler.
 
+## Üretim ayarları
+
+`ayarlar.html` tek dosyadır; sunucu ve dış kaynak kullanmaz. Seçeneklerin tek kaynağı içindeki `catalog` JSON bloğudur. Çıktı: Video'ya yapıştırılan mesaj veya `uretim-ayarlari.json` (`ses`, `dokum`, `gorsel`, `video`, `senaryo`; değerler görünen adlardır, "Diğer" serbest metindir).
+
+- Video dosyayı yazar ve iletir; Kesit, Senaryo, Stok ve Kurgu uyar. Kural hem `SKILL.md` hem `description` içindedir ve test edilir.
+- Ayar izin sayılmaz. Araç bağlı değilse ajan bildirir, sormadan başkasına geçmez.
+- OpenBot'un `settings` alanı kullanılmaz, `null` kalır. Senaryo seçimi ajanın modelini değiştirmez; kullanıcı Model ekranından seçer.
+- Seçeneklerde sürüm numarası yok; markalar kalıcı, sürümler sık değişiyor. Sora kapatıldığı için yok.
+
 ## Animasyon
 
 `tools/animate.py` (`CH` bölüm listesi) + `tools/player.html` şablonu → `assets/akis.gif`, `akis.mp4`, `akis.html`. `assets/akis.html` üretilen dosyadır; değişiklik şablonda yapılır.

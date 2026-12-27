@@ -2,6 +2,10 @@
 
 [Tohum örneği](../examples/project.json) bir metin denemesidir. İçinde kayıt veya lisanslı çekim yoktur. Proje dosyasındaki izinler çalışma talimatıdır. Gerçek araç izinlerini ayrıca OpenBot üzerinden yönetin.
 
+## Araçları seçmek
+
+[Ayarlar sayfasında](../ayarlar.html) seçimlerinizi yapıp hazırlanan mesajı Video’ya gönderin. Video bunları `uretim-ayarlari.json` olarak kaydeder. Ajanlar dosya paylaşmıyorsa bu dosyayı da devir notuna ekleyin. [Örnek dosya](../examples/uretim-ayarlari.json) beş seçimi gösterir. Tek bir iş için farklı araç istiyorsanız mesajınızda belirtin, son isteğiniz geçerlidir.
+
 ## Ders kaydıyla çalışmak
 
 Aşağıdaki mesajlarda örnek proje kodu **ders-01**. Aynı projede aynı kodu kullanın. Kayıt değişirse sürümü artırın ve alıntıları tekrar kontrol edin.

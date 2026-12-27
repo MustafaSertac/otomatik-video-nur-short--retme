@@ -42,6 +42,16 @@ Animasyon örnek bir üretim kurulumunu gösterir. Görünen dış araçlar ve �
 
 Kurulumda terminal veya Python gerekmez. Paket hesap, API anahtarı, kitap arşivi, özel sohbet, zamanlanmış iş ya da medya aracı içermez. **MP4 teslimi** için ajanın görüntü ve ses dosyalarına ve çalışan bir kurgu aracına erişmesi gerekir.
 
+## Hangi yapay zekâ kullanılsın?
+
+Ses, döküm, görsel, video ve senaryo için kullanılacak aracı [ayarlar.html](ayarlar.html) sayfasında seçersiniz. Sayfa GitHub’da kod olarak görünür. Depoyu indirip dosyayı tarayıcıda açın.
+
+1. Hazır seçimlerden birine dokunun. İsterseniz beş ayarı tek tek değiştirin.
+2. **Ayarları kopyala** düğmesine basın ve mesajı **Video** ajanına gönderin.
+3. Senaryo için seçtiğiniz modeli OpenBot’ta **Senaryo** ajanının **Model** ekranından ayarlayın. Mesaj bu modeli değiştiremez.
+
+Sayfa üretim yapmaz, hesap bağlamaz ve API anahtarı istemez. Seçtiğiniz aracın OpenBot’ta ajana bağlı olması gerekir. Ücretli işlem ve dosya yükleme için ajan yine izninizi ister.
+
 ## İlk deneme
 
 Aşağıdaki metni **Video** ajanına gönderin. Kaynak dosyası yüklemeden iş akışını deneyebilirsiniz. Model kullanımınız hesabınızın tarifesine tabidir.
@@ -76,6 +86,7 @@ Aşağıdaki metni **Video** ajanına gönderin. Kaynak dosyası yüklemeden iş
 | [agents/](agents/) | Her rolün düzenlenebilir SKILL.md talimatları |
 | [examples/](examples/) | Doldurulmuş örnekler, sahne listesi ve SRT |
 | [tools/](tools/) ve [tests/](tests/) | Paket oluşturma, altyazı dönüştürme ve testler |
+| [ayarlar.html](ayarlar.html) | Yapay zekâ seçimlerini yapıp Video ajanına gönderilecek mesajı hazırlayan sayfa |
 | [index.html](index.html) | Standart ZIP ile aynı klasörde açılabilen tanıtım sayfası |
 
 Bağımsız topluluk çalışması. Paketler OpenBot **0.88.0** aktarım ve beceri doğrulayıcılarıyla kontrol edildi. Farklı bir telefonda uçtan uca üretim testi yapılmadı.

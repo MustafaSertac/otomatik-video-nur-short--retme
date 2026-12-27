@@ -1,5 +1,6 @@
 import io
 import json
+import re
 import unittest
 from zipfile import ZipFile
 
@@ -28,6 +29,28 @@ class Integration(unittest.TestCase):
         for keys in ([], ['video', 'video'], ['oops']):
             with self.assertRaises(ValueError):
                 build(keys)
+
+    def test_settings_page(self):
+        page = (ROOT / 'ayarlar.html').read_text(encoding='utf-8')
+        catalog = json.loads(re.search(r'id="catalog">(.*?)</script>', page, re.S)[1])
+        names = {g['key']: [o['name'] for o in g['options']] for g in catalog['groups']}
+        example = json.loads((ROOT / 'examples/uretim-ayarlari.json').read_text(encoding='utf-8'))
+        self.assertEqual(catalog['presets'][0]['values'], example)
+        for preset in catalog['presets']:
+            self.assertEqual(list(preset['values']), list(names))
+            for key, name in preset['values'].items():
+                self.assertIn(name, names[key])
+
+    def test_settings_rules(self):
+        agents = json.loads((ROOT / MANIFEST).read_text(encoding='utf-8'))['agents']
+        for agent in agents:
+            if agent['key'] == 'risale':
+                continue
+            skill = (ROOT / agent['skills'][0] / 'SKILL.md').read_text(encoding='utf-8')
+            rules = re.findall(r'[^.\n]*uretim-ayarlari\.json[^.\n]*\.', skill)
+            self.assertTrue(rules, agent['key'])
+            for rule in rules:
+                self.assertIn(rule.strip(), agent['description'])
 
     def setUp(self):
         self.plan = json.loads((ROOT / 'examples/shotlist.json').read_text(encoding='utf-8'))
