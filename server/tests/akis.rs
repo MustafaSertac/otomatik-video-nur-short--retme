@@ -161,6 +161,12 @@ fn gated(f: &Flow, _: &str) {
     assert_eq!((names[0], names[1]), (&step(&r, "teslim")["output"]["file"], &first));
     assert_eq!(f.api.get("/api/projects").as_array().unwrap().iter().find(|x| x["id"] == r["project_id"]).map(|x| (&x["film"]["file"], &x["run_id"])), Some((names[0], &json!(id))));
     let r = f.act(&r, "/steps/teslim/approve", json!({}));
+    // Projesi silinmiş video yenilenirken senaryodan başlar.
+    db::execute("DELETE FROM projects WHERE id=$1", &[&r["project_id"].as_i64()]).unwrap();
+    let r = f.act(&f.view(id), "/steps/goruntu/redo", json!({}));
+    assert_eq!((r["status"].as_str(), r["step"].as_str()), (Some("onay"), Some("senaryo")), "{r}");
+    let r = f.act(&r, "/steps/senaryo/approve", json!({}));
+    let r = f.act(&r, "/steps/teslim/approve", json!({}));
     // Kullanılmış yer yeniden önerilmez; tam otomatik akış da durur.
     let again = f.wait(f.start("Tohum ve sabır", config(&[], "senaryo"))[0]);
     assert_eq!(again["status"], "onay", "{again}");

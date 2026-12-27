@@ -11,6 +11,7 @@ _Son güncelleme: 2026-12-27_
 - 14 bölümlük animasyon ve oynatıcı
 - Stüdyo: Rust arka uç, Next.js panel, çift tıkla açılan `baslat.cmd`. Stüdyo testleri: 16 saf, uçtan uca stüdyo, 11 bölümlük akış, Redis'siz çalışma; hepsi geçiyor (2026-12-27)
 - Akışlar: 8 adım, dört erişim yöntemi, onay, konu listesi, sürdürme; biten videoyu revize etme ve yeniden üretme (ikisinde de görüntü ve animasyon stili değişebilir), önceki sürümler
+- **Videolarım** listesinde küçük resimler: videonun 3. saniyesindeki kare ilk istekte çıkarılır, `outputs/` içinde `.thumb.jpg` olarak saklanır; eski videolarda da çalışır (2026-12-27)
 - Doğa videoları: Wikimedia kaynağı (iletişim adresi ister), izin ayarı, siteden elle indirip ekleme. Gerçek arama ve bir şelale videosunun indirilmesi denendi (2026-12-27)
 - Gerçek denemeler (Claude CLI, 2026-12-27): bir yarı otomatik ve iki konuluk tam otomatik çöp adam videosu tamamlandı, 32–49 sn. Kodlama 4–7 dk, film başına yaklaşık 80–120 bin belirteç. Su Mürekkebi stiliyle 61 sn'lik film: onay dışında 14 dk, 168 bin belirteç
 - Altyazı zamanlaması: ilk videonun elle bulunan 12 sınırının 12'si ±0,3 sn içinde

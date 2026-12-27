@@ -113,6 +113,22 @@ fn shot_args(shot: &Shot, index: usize, dim: f64) -> Result<Vec<OsString>> {
              "-vf", format!("fps={FPS},{}{dark},setsar=1,format=yuv420p", frame(WIDTH, HEIGHT))])
 }
 
+/// Videonun küçük resmi. İlk istekte çıkarılır ve videonun yanında saklanır; böylece eski videolarda da çalışır.
+pub fn thumb(film: &std::path::Path) -> Result<std::path::PathBuf> {
+    static ONE: Mutex<()> = Mutex::new(());
+    if film.extension().is_none_or(|e| e != "mp4") { return Err(invalid!("Küçük resim yalnız videolar için çıkarılır.")); }
+    let target = film.with_extension("thumb.jpg");
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    if target.is_file() { return Ok(target); }
+    // Açılışta sahne henüz çizilmemiş olabilir; 3. saniyede hem görüntü hem ilk söz görünür.
+    let at = (ffmpeg::probe(film)?.duration.unwrap_or(0.0) / 2.0).min(3.0);
+    let work = tempfile::Builder::new().prefix("kapak-").tempdir_in(config::temp())?;
+    let made = work.path().join("kapak.jpg");
+    ffmpeg::run(args!["-ss", at, "-i", film, "-frames:v", 1, "-vf", "scale=270:-2", "-q:v", 3, &made], Run::default())?;
+    std::fs::rename(&made, &target)?;
+    Ok(target)
+}
+
 pub fn render(project_id: i64, version: i32, job: &Job) -> Result<Value> {
     let project = projects::get(project_id)?;
     if project.version != version { return Err(invalid!("Proje, iş başlamadan değişti. Yeniden üretin.")); }
