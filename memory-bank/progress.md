@@ -13,6 +13,7 @@ _Son güncelleme: 2026-12-27_
 - Akışlar: 9 adım, dört erişim yöntemi, onay, konu listesi, sürdürme; biten videoyu revize etme ve yeniden üretme (ikisinde de görüntü ve animasyon stili değişebilir), önceki sürümler
 - **Videolarım** listesinde küçük resimler: videonun 3. saniyesindeki kare ilk istekte çıkarılır, `outputs/` içinde `.thumb.jpg` olarak saklanır; eski videolarda da çalışır (2026-12-27)
 - Çizim tarayıcısı hatası giderildi: tarayıcı kütüphane klasörüne kuruldu, takılan 8, 11 ve 12 numaralı filmlerin kodu onunla kare çizdi (2026-12-27). Stüdyodan baştan sona yeni film henüz üretilmedi
+- Hazır çizim parçaları: kod ve testler hazır, sahte yapay zekâyla denendi (2026-12-27). Eski dört kütüphane filminde yeniden kullanılabilir çizimler satırların yaklaşık yarısıydı
 - 3B sahneler: 12 hazır Blender klibi (18 MB, depoda), Ayarlar'dan tek tıkla kurulan ve kaldırılan Blender, bilgisayara ve konuya göre "önerilir / önerilmez" etiketi. Panelden gerçek kurulum, 19 sn'lik klipli ve özel çizimli video, iptal, sürdürme ve kaldırma denendi (yapay zekâ yanıtları sahte); GTX 1650'de 45 sn'lik video için ölçülen çizim süresi yaklaşık 17 dk (2026-12-27)
 - Doğa videoları: Wikimedia kaynağı (iletişim adresi ister), izin ayarı, siteden elle indirip ekleme. Gerçek arama ve bir şelale videosunun indirilmesi denendi (2026-12-27)
 - Gerçek denemeler (Claude CLI, 2026-12-27): bir yarı otomatik ve iki konuluk tam otomatik çöp adam videosu tamamlandı, 32–49 sn. Kodlama 4–7 dk, film başına yaklaşık 80–120 bin belirteç. Su Mürekkebi stiliyle 61 sn'lik film: onay dışında 14 dk, 168 bin belirteç
@@ -32,6 +33,7 @@ _Son güncelleme: 2026-12-27_
 
 - ElevenLabs, OpenAI, Google, FLUX ve Runway'in gerçek servisleriyle üretim (anahtar yok; istek biçimleri resmî belgelerden alındı)
 - Yeni hareket kurallarıyla yapay zekânın yazdığı film; kütüphane stillerinde `hareket.js` kullanımı
+- Hazır parçaların gerçek filmde kazandırdığı süre ve yapay zekânın iki dosyayı doğru ayırması
 - 3B sahne seçimi gerçek yapay zekâyla denenmedi (yalnız sahte yanıtlarla). Blender kurulumu yalnız Windows'ta denendi; macOS ve Linux'ta `BLENDER_EXE` gerekir
 - Pexels ve Pixabay araması (API anahtarı yok); gerçek Claude, OpenAI ve Gemini API anahtarları (yalnız sahte sunucuyla denendi); NASA ve The Met'te gerçek arama denendi, gerçek indirme denenmedi
 - Ekran kartıyla kodlama (kurulu sürücü eski)

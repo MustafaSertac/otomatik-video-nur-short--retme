@@ -54,8 +54,10 @@ pub fn node() -> Command {
     if !chrome.is_empty() { command.env("PLAYWRIGHT_CHROME", chrome); }
     command
 }
-/// Stilin ilk başarılı filmi; sonraki filmler çizim parçalarını buradan alır.
-pub fn kit(slug: &str) -> PathBuf { config::DATA.join("setler").join(slug).join("film.js") }
+/// Stilin onaylanan ilk filminden kalan hazır çizim parçaları; sonraki filmlerde yalnız sahneler yazılır.
+pub fn kit(slug: &str) -> PathBuf { config::DATA.join("setler").join(slug).join("parcalar.js") }
+/// Parçaları ayrılmamış eski film. Yalnız örnek verilir; o stilin sonraki filmi parçaları ayırır.
+pub fn old_kit(slug: &str) -> PathBuf { kit(slug).with_file_name("film.js") }
 
 pub fn listing() -> Result<Value> {
     let counts = db::list("SELECT style,count(*)::int AS films,avg(seconds) AS seconds FROM films GROUP BY style", &[])?;

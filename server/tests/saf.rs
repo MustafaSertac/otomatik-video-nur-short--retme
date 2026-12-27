@@ -119,15 +119,23 @@ fn seed_has_no_talk_text_or_local_paths() {
 
 #[test]
 fn animation_guards() {
-    use studio::modules::animate::{foreign, lint, patch};
+    use studio::modules::animate::{Code, foreign, lint, patch};
     assert!(lint("window.render = t => ctx.moveTo(Math.sin(t), 0)").is_empty());
     for bad in ["Math.random()", "fetch('x')", "location = 'x'", "import x from 'https://a.b/c.js'", "eval('1')", "new WebSocket('x')"] { assert!(!lint(bad).is_empty(), "{bad}"); }
     let said = "Bir avuç toprağa bir tohum bıraktım.";
     assert!(foreign(&["tohum".into(), "Toprak".into()], said).is_empty());
     assert_eq!(foreign(&["Buraya abone ol".into()], said).len(), 1);
     let fix = serde_json::json!([{"eski": "r = 2", "yeni": "r = 3"}]);
-    assert_eq!(patch("let r = 2;", &fix).unwrap(), "let r = 3;");
-    assert!(patch("r = 2; r = 2", &fix).is_err() && patch("bos", &fix).is_err());
+    let code = |parts: &str, film: &str| Code { parts: parts.into(), film: film.into() };
+    assert_eq!(patch(&code("", "let r = 2;"), &fix).unwrap(), code("", "let r = 3;"));
+    assert_eq!(patch(&code("let r = 2;", "bos"), &fix).unwrap(), code("let r = 3;", "bos"));
+    for (parts, film) in [("", "r = 2; r = 2"), ("r = 2", "r = 2"), ("", "bos")] { assert!(patch(&code(parts, film), &fix).is_err()); }
+    // Hazır parçalar filme bağlı olamaz; film onları kullanmak zorundadır.
+    let film = "import { zemin } from './parcalar.js'; window.DUR = FILM.sure;";
+    assert!(code("export const zemin = 1;", film).lint().is_empty() && code("", "window.DUR = FILM.sure;").lint().is_empty());
+    assert_eq!(code("export const son = window.FILM.sure;", film).lint().len(), 1);
+    assert_eq!(code("export const zemin = 1;", "window.DUR = 1;").lint().len(), 1);
+    assert!(!code("export const x = Math.random();", film).lint().is_empty());
 }
 
 #[test]

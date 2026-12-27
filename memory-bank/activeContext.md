@@ -8,7 +8,9 @@ Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor,
 
 Son eklenen: 3B sahneler (`blender.rs`, `server/kits/blender/`).
 
-Son düzeltme: “Animasyon 4 turda düzelmedi … headless browser is not installed” hatası. Çizim tarayıcısı artık kütüphane klasöründe; eksikse kendiliğinden kurulur.
+Ondan önce: kütüphane stillerinde hazır çizim parçaları (`parcalar.js`); ikinci filmden sonra yapay zekâ yalnız sahneleri yazar (kullanıcı isteği, hız için).
+
+Önceki düzeltme: “Animasyon 4 turda düzelmedi … headless browser is not installed” hatası. Çizim tarayıcısı artık kütüphane klasöründe; eksikse kendiliğinden kurulur.
 
 Önceki ekleme: **Videolarım** listesinde küçük resimler (`render::thumb`, `/api/outputs/{dosya}/thumb`).
 
@@ -29,6 +31,7 @@ Son düzeltme: “Animasyon 4 turda düzelmedi … headless browser is not insta
 ## Sıradaki adım
 
 - Yeni insan hareketiyle bir Çöp Adam ve bir kütüphane filmi üretip izle (yalnız eski film kodlarıyla denendi, yapay zekâ çağrılmadı).
+- Aynı kütüphane stilinde art arda iki film üretip hazır parçaların kazandırdığı süreyi ölç. Kurulu dört eski stilde (kuru boya, yağlı boya, su mürekkebi, kazıma film) ilk film parçaları ayırır, kazanç ikincide başlar.
 - 3B sahnelerle gerçek yapay zekânın seçtiği bir video üretip izle.
 - Kullanıcı Ayarlar'a Wikimedia iletişim adresini yazınca indirmeyi bu kimlikle yeniden dene (yeni kimlikle henüz denenmedi).
 - Yerel Ollama modeliyle akışı bir kez dene.
