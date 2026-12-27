@@ -35,6 +35,7 @@ npm --prefix frontend run typecheck
 - Ayrı bir git çalışma kopyasında `.env` ve FFmpeg bulunmaz; Rust testlerinden önce `POSTGRES_*`, `REDIS_*`, `MINIO_*` ve `VIDEO_FFMPEG` ortam değişkenleri verilmeli.
 - Çalışan `video-ekibi.exe` üzerine derlenemez. Deneme sunucusunu başka adla kopyalayıp çalıştırın.
 - `--api` dahil başlatıcı `docker compose up` çalıştırır. Başka parolayla açılan deneme sunucusu gerçek servisleri yeniden kurabilir; denemede başlatıcıyı kullanmayın.
+- Claude masaüstü uygulamasından `AppData` altına kurulan dosyayı yalnız o uygulama görür; dışarıdan açılan stüdyo bulamaz. Stüdyonun gereksinimlerini `AppData` altına kurmayın.
 - Mağaza sürümü Python, `AppData/Local` içindeki Playwright tarayıcısını göremez; çizim araçlarını Node veya stüdyo üzerinden çalıştırın.
 - Git Bash `/core/` gibi desenleri Windows yoluna çevirir; `MSYS_NO_PATHCONV=1` kullanın.
 - Paketteki FFmpeg 9.0.2, NVENC için NVIDIA sürücüsü 610+ ister; eskiyse `libx264` kullanılır.

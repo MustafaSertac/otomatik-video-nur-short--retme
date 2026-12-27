@@ -80,7 +80,7 @@ Biten videonun yanında ve **Videolarım** listesinde iki düğme vardır:
 
 **Çöp Adam** hazır setle çizilir ve hızlıdır. [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) kütüphanesinden 99 stil daha vardır; bunlarda yapay zekâ filmi baştan kodlar, süre ve kullanım belirgin biçimde artar.
 
-- Yapay zekâ yalnız çizim kodunu yazar; dosya, komut ve internet erişimi yoktur. Kareleri stüdyo çizip denetler, en çok 4 tur düzelttirir.
+- Yapay zekâ yalnız çizim kodunu yazar; dosya, komut ve internet erişimi yoktur. Kareleri stüdyo çizip denetler, en çok 4 tur düzelttirir. Çizim tarayıcısı eksikse film kodlanmadan önce kurulur; çizim aracı yine de çalışmazsa akış, tur harcamadan durur.
 - İnsan yürüyüşünü stüdyonun hazır hesabı (`server/kits/hareket.js`) planlar: basan ayak yerde kaymaz, kişi durunca ayaklarını toplar. Yapay zekâ, hareketin yoğun olduğu 4 anın art arda karelerine de bakar. Eski videolar kendiliğinden değişmez; yeniden üretmek gerekir.
 - Ekranda yalnız sözde geçen kelimeler yazılabilir. Peygamberler, sahabeler ve kutsal kişiler çizdirilmez.
 - Görsel üreten servis isteyen 3 stil kilitlidir. "Henüz denenmedi" yazan stiller bu bilgisayarda film üretmemiştir.
