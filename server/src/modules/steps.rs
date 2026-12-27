@@ -9,7 +9,7 @@ use super::flows::{Config, Outcome, Run, Visual};
 use super::jobs::Job;
 use super::projects::{self, Plan, Scene};
 use super::transcripts::Word;
-use super::{align, hub, render, stock};
+use super::{align, hub, render, stock, tools};
 use crate::error::Result;
 use crate::text::{collapse, fold, head, round3};
 use crate::{args, config, db, ffmpeg, invalid, media};
@@ -25,6 +25,8 @@ pub fn preflight(config: &Config) -> Result<()> {
         return Err(invalid!("Animasyon için çizim kütüphanesi kurulu değil. “Kütüphaneyi kur” düğmesine basın veya başka bir görüntü seçin."));
     }
     if config.visual.kind == "blender" && config.visual.style == super::blender::OWN { super::blender::ready()?; }
+    if !config.voice.is_empty() { tools::ready("ses")?; }
+    if ["gorsel", "video"].contains(&config.visual.kind.as_str()) { tools::ready(&config.visual.kind)?; }
     let all = db::list("SELECT * FROM connections ORDER BY id", &[])?.into_iter().map(serde_json::from_value).collect::<std::result::Result<Vec<ai::Connection>, _>>()?;
     let mut access = ai::access()?;
     if !config.access.is_empty() { access.method = config.access.clone(); }
@@ -39,6 +41,7 @@ pub fn execute(run: &Run, step: &str, job: &Job, used: &mut Vec<Used>) -> Result
         "kaynak" => source(run, job),
         "senaryo" => script(run, job, used),
         "kontrol" => review(run, job, used),
+        "ses" => voice(run, job, used),
         "goruntu" => visual(run, job, used),
         "uretim" => {
             let visual = run.output("goruntu")?;
@@ -307,7 +310,54 @@ fn review(run: &Run, job: &Job, used: &mut Vec<Used>) -> Result<Outcome> {
     Ok(Outcome::Back("senaryo", format!("İkinci gözün itirazlarını gider:\n{}", head(&list, 1500))))
 }
 
-// ---- 6. Görüntü ----
+// ---- 6. Seslendirme ----
+
+/// Önce ne okunacağını gösterir, izin verilince seslendirip sahneleri yeni sese göre zamanlar.
+fn voice(run: &Run, job: &Job, used: &mut Vec<Used>) -> Result<Outcome> {
+    let p = projects::get(project(run)?)?;
+    let mut out = run.output("ses")?;
+    if !(out["ask_paid"] == true && out["approved"] == true) {
+        out = tools::offer("ses")?;
+        out["letters"] = json!(tools::script(&p.plan.scenes).chars().count());
+        return Ok(Outcome::Look(out, "Seslendirme ücretli bir serviste üretilecek. Okuyup karar verin.".into()));
+    }
+    job.update(0.1, &format!("{} metni okuyor", text(&out["tool_name"])));
+    let (id, found) = tools::speak(&out, &p.title, &p.plan.scenes, job, used)?;
+    // Dosya önceki denemede üretildiyse zamanları da o denemede kaydedilmiştir.
+    let found = found.or_else(|| serde_json::from_value(out["starts"].clone()).ok());
+    if let Some(s) = &found {
+        out["starts"] = json!(s);
+        db::execute("UPDATE run_steps SET output=$2 WHERE run_id=$1 AND step='ses'", &[&run.id, &out.to_string()])?;
+    }
+    job.check()?;
+    job.update(0.8, "Altyazılar yeni sese göre zamanlanıyor");
+    let path = config::assets().join(stock::asset(id)?.file);
+    let spoken = ffmpeg::probe(&path)?.duration.ok_or_else(|| invalid!("Üretilen ses okunamadı."))?;
+    let starts = voice_starts(&p.plan.scenes, found, spoken, &path.to_string_lossy())?;
+    let name = format!("{}, {}", text(&out["tool_name"]), text(&out["voice_name"]));
+    projects::set_voice(&p, id, &name, round3(spoken + 0.35), &starts)?;
+    let guessed = starts.iter().filter(|s| s.1).count();
+    Ok(Outcome::Done(json!({"kind": "yapay", "asset_id": id, "name": name, "model": out["model"], "duration": spoken, "estimated": guessed, "project_id": p.id})))
+}
+
+/// Servis harf zamanı vermediyse sınırlar harf sayısından tahmin edilip duraklamalara oturtulur ve tahmini işaretlenir.
+fn voice_starts(scenes: &[Scene], found: Option<Vec<f64>>, spoken: f64, path: &str) -> Result<Vec<(f64, bool)>> {
+    let mut starts: Vec<(f64, bool)> = match found.filter(|f| f.len() == scenes.len()) {
+        Some(f) => f.into_iter().map(|t| (t, false)).collect(),
+        None => {
+            let quiet = align::silences(path, 0.0, spoken)?;
+            let sizes: Vec<f64> = scenes.iter().map(|s| s.text.chars().count() as f64 + 1.0).collect();
+            let (total, mut done) = (sizes.iter().sum::<f64>(), 0.0);
+            let wanted: Vec<f64> = sizes.iter().map(|s| { let at = align::spoken(done / total, 0.0, spoken, &quiet); done += s; at }).collect();
+            [(0.0, false)].into_iter().chain(align::snap(&wanted[1..], &quiet, 1.1).into_iter().map(|(t, sure)| (t, !sure))).collect()
+        }
+    };
+    starts[0].0 = 0.0;
+    for i in 1..starts.len() { starts[i].0 = round3(starts[i].0.max(starts[i - 1].0 + 0.2)); }
+    Ok(starts)
+}
+
+// ---- 7. Görüntü ----
 
 fn visual(run: &Run, job: &Job, used: &mut Vec<Used>) -> Result<Outcome> {
     let id = project(run)?;
@@ -315,10 +365,76 @@ fn visual(run: &Run, job: &Job, used: &mut Vec<Used>) -> Result<Outcome> {
         "sor" => Ok(Outcome::Look(json!({"ask": true}), "Bu video için görüntü tercihini seçin.".into())),
         "kitaplik" => Ok(Outcome::Look(json!({"library": true, "project_id": id}), "Sahnelere düzenleyicide kendi görüntülerinizi seçin, sonra onaylayın.".into())),
         "stok" | "karisik" => footage(run, id, job, used),
+        kind @ ("gorsel" | "video") => create(run, id, kind, job, used),
         "animasyon" => super::animate::make(run, id, job, used),
         "blender" => super::blender::make(run, id, job, used),
         _ => Ok(Outcome::Done(json!({"kind": "sade"}))),
     }
+}
+
+/// Çekimin ilk ve son sahnesi; önceki çekimin bittiği yerden başlamalıdır.
+fn span(shot: &Value, before: usize, count: usize) -> Result<(usize, usize)> {
+    let (a, b) = (shot["ilk"].as_u64().unwrap_or(0) as usize, shot["son"].as_u64().unwrap_or(0) as usize);
+    if a != before + 1 || b < a || b > count { return Err(invalid!("Çekimler 1. sahneden {count}. sahneye kadar boşluksuz sıralanmalı.")); }
+    Ok((a, b))
+}
+
+/// Yapay zekâ çekimleri tarif eder; kullanıcı izin verince seçili ücretli araç üretir.
+fn create(run: &Run, id: i64, kind: &str, job: &Job, used: &mut Vec<Used>) -> Result<Outcome> {
+    let last = run.output("goruntu")?;
+    if last["ask_paid"] == true && last["approved"] == true { return produce(id, last, job, used); }
+    let mut out = tools::offer(kind)?;
+    let (p, tool, video) = (projects::get(id)?, tools::tool(&text(&out["tool"]))?, kind == "video");
+    let (low, high) = if video { (tool.length.0.max(3), tool.length.1) } else { (4, 12) };
+    let (count, limit) = (p.plan.scenes.len(), (p.duration / 4.0).ceil().max(1.0) as usize);
+    let listing: String = p.plan.scenes.iter().map(|s| format!("{}. ({:.1} sn) SÖZ: {} | FİKİR: {}\n", s.id, s.end_sec - s.start_sec, s.text, s.visual)).collect();
+    job.update(0.2, "Çekimler tarif ediliyor");
+    let task = include_str!("../../prompts/uret.md").replace("{tur}", if video { "video" } else { "görsel" }).replace("{hareket}", if video { ", yavaş ve tek bir hareket" } else { "" })
+        .replace("{en_az}", &low.to_string()).replace("{en_cok}", &high.to_string()).replace("{sinir}", &limit.to_string());
+    let schema = object(json!({"uretimler": {"type": "array", "items": object(json!({"ilk": {"type": "integer"}, "son": {"type": "integer"}, "tarif": {"type": "string"}}))}}));
+    let picks = ask(run, "goruntu", job, used, &task, &listing, schema, |v| {
+        let mut out: Vec<Value> = Vec::new();
+        let mut before = 0;
+        for s in v["uretimler"].as_array().into_iter().flatten() {
+            let (a, b) = span(s, before, count)?;
+            let (prompt, length) = (head(&text(&s["tarif"]), 900), p.plan.scenes[b - 1].end_sec - p.plan.scenes[a - 1].start_sec);
+            if prompt.chars().count() < 20 { return Err(invalid!("{a}-{b}: tarif çok kısa.")); }
+            if b > a && length > high as f64 + 0.5 { return Err(invalid!("{a}-{b}: çekim {length:.0} saniye, en çok {high} olabilir.")); }
+            out.push(json!({"first": a, "last": b, "prompt": prompt, "seconds": if video { tools::seconds(tool, length) } else { 0 }}));
+            before = b;
+        }
+        if before != count { return Err(invalid!("Çekimler son sahneye kadar gitmeli.")); }
+        if out.len() > limit { return Err(invalid!("En çok {limit} çekim olabilir, {} yazıldı.", out.len())); }
+        Ok(out)
+    })?;
+    out["picks"] = json!(picks);
+    out["project_id"] = json!(id);
+    Ok(Outcome::Look(out, "Görüntüler ücretli bir serviste üretilecek. Tarifleri okuyup karar verin.".into()))
+}
+
+/// İzin verilen çekimleri üretir ve sahnelere yerleştirir. Biten dosya kaydedilir; sürdürmede yeniden ücret ödenmez.
+fn produce(id: i64, offer: Value, job: &Job, used: &mut Vec<Used>) -> Result<Outcome> {
+    let picks = offer["picks"].as_array().cloned().unwrap_or_default();
+    let (mut assets, mut refused) = (Vec::new(), Vec::<String>::new());
+    for (n, pick) in picks.iter().enumerate() {
+        job.check()?;
+        job.update(n as f64 / picks.len() as f64, &format!("{} üretiyor: {} / {}", text(&offer["tool_name"]), n + 1, picks.len()));
+        match tools::picture(&offer, pick, job, used) {
+            Ok(asset) => { let mut row = pick.clone(); row["asset_id"] = json!(asset); assets.push(row); }
+            Err(tools::Trouble::Refused(why)) => refused.push(format!("Sahne {}: {why}", pick["first"])),
+            Err(tools::Trouble::Stop(e)) => return Err(e),
+        }
+    }
+    if assets.is_empty() && !refused.is_empty() { return Err(invalid!("Hiçbir görüntü üretilemedi. {}", refused[0])); }
+    let mut p = projects::get(id)?;
+    // Önceki üretimin görüntüsü, bu kez istenmeyen sahnede kalmasın.
+    for s in &mut p.plan.scenes {
+        s.asset_id = assets.iter().find(|a| (a["first"].as_u64().unwrap_or(0) as usize..=a["last"].as_u64().unwrap_or(0) as usize).contains(&s.id)).and_then(|a| a["asset_id"].as_i64());
+        (s.asset_start, s.fit) = (0.0, projects::Fit::Cover);
+    }
+    projects::save(p.id, p.version, &p.title, p.start, p.end, p.plan)?;
+    let out = json!({"kind": offer["kind"], "tool_name": offer["tool_name"], "model": offer["model"], "made": assets, "refused": refused, "project_id": id});
+    if refused.is_empty() { Ok(Outcome::Done(out)) } else { Ok(Outcome::Look(out, format!("{} görüntü üretilemedi; o sahnelerde sade zemin kullanılır. Uygunsa onaylayın.", refused.len()))) }
 }
 
 fn footage(run: &Run, id: i64, job: &Job, used: &mut Vec<Used>) -> Result<Outcome> {
@@ -333,8 +449,7 @@ fn footage(run: &Run, id: i64, job: &Job, used: &mut Vec<Used>) -> Result<Outcom
     let shots = ask(run, "goruntu", job, used, include_str!("../../prompts/stok-ara.md"), &listing, schema, |v| {
         let mut out: Vec<(usize, usize, Vec<String>)> = Vec::new();
         for s in v["cekimler"].as_array().into_iter().flatten() {
-            let (a, b) = (s["ilk"].as_u64().unwrap_or(0) as usize, s["son"].as_u64().unwrap_or(0) as usize);
-            if a != out.last().map_or(1, |l| l.1 + 1) || b < a || b > count { return Err(invalid!("Çekimler 1. sahneden {count}. sahneye kadar boşluksuz sıralanmalı.")); }
+            let (a, b) = span(s, out.last().map_or(0, |l| l.1), count)?;
             out.push((a, b, strings(&s["aramalar"]).into_iter().take(3).collect()));
         }
         if out.last().map(|l| l.1) != Some(count) { return Err(invalid!("Çekimler son sahneye kadar gitmeli.")); }
@@ -404,7 +519,7 @@ fn collect(id: i64, found: Value, job: &Job) -> Result<Outcome> {
     Ok(Outcome::Done(json!({"kind": "stok", "assets": credits, "empty": found["empty"], "project_id": id, "approved": found["approved"] == true})))
 }
 
-// ---- 8. Teslim ----
+// ---- 9. Teslim ----
 
 fn number(log: &str, name: &str) -> Option<f64> {
     log.rsplit_once(name).and_then(|(_, t)| t.split_whitespace().next()?.parse().ok())
@@ -433,12 +548,16 @@ fn deliver(run: &Run, job: &Job) -> Result<Outcome> {
     for g in s["glossary"].as_array().into_iter().flatten() { note += &format!("{}: {}\n", text(&g["word"]), text(&g["meaning"])); }
     if !text(&s["source_ref"]).is_empty() { note += &format!("\nKaynak: {}\n", text(&s["source_ref"])); }
     // CC BY çekeni anmayı şart koşar; paylaşılan açıklamada hazır dursun.
-    let mut names: Vec<String> = Vec::new();
+    let (mut names, mut made): (Vec<String>, Vec<String>) = Default::default();
+    if let Some(v) = &p.plan.voice { made.push(format!("seslendirme ({})", v.name)); }
     for id in p.plan.scenes.iter().filter_map(|s| s.asset_id) {
         let a = stock::asset(id)?;
+        if tools::made(&a.provider) { let n = format!("görüntüler ({})", a.author); if !made.contains(&n) { made.push(n); } }
         if a.provider == "commons" && !names.contains(&a.credit) { names.push(a.credit); }
     }
     if !names.is_empty() { note += &format!("\nGörüntüler: {}\n", names.join("; ")); }
+    // Yapay ses konuşmacının kendi sesi sanılmasın; paylaşılan açıklamada da yazsın.
+    if !made.is_empty() { note += &format!("\nYapay zekâ ile üretildi: {}\n", made.join("; ")); }
     let name = file.replace(".mp4", "-aciklama.txt");
     std::fs::write(config::outputs().join(&name), format!("{note}\n{}", projects::credits(&p)?))?;
     let out = json!({"file": file, "srt": film["srt"], "credits": name, "duration": length, "loudness": loud, "peak": peak, "bytes": film["bytes"], "problems": problems, "description": note});
@@ -467,6 +586,15 @@ pub fn accept(run: &Run, step: &str, mut output: Value, choice: &Value) -> Resul
             output["scenes"] = json!(p.plan.scenes);
             if let Some(about) = choice["description"].as_str() { output["description"] = json!(head(&collapse(about), 600)); }
         }
+        "ses" if output["ask_paid"] == true => {
+            if choice["original"] == true {
+                projects::drop_voice(&projects::get(project(run)?)?)?;
+                return Ok(Some(json!({"kind": "ozgun"})));
+            }
+            output["approved"] = json!(true);
+            db::execute("UPDATE run_steps SET output=$2 WHERE run_id=$1 AND step='ses'", &[&run.id, &output.to_string()])?;
+            return Ok(None);
+        }
         "goruntu" => {
             if let Ok(visual) = serde_json::from_value::<Visual>(choice["visual"].clone()) {
                 let mut config = run.config.clone();
@@ -478,12 +606,12 @@ pub fn accept(run: &Run, step: &str, mut output: Value, choice: &Value) -> Resul
                 return Ok(None);
             }
             if output["ask"] == true { return Err(invalid!("Bir görüntü tercihi seçin.")); }
-            if output["ask_download"] == true {
-                // İzin: işareti kaldırılan videolar indirilmez, adım indirme için yeniden çalışır.
+            if output["ask_download"] == true || output["ask_paid"] == true {
+                // İzin: işareti kaldırılanlar indirilmez veya üretilmez, adım izinle yeniden çalışır.
                 let skip: Vec<u64> = choice["skip"].as_array().into_iter().flatten().filter_map(Value::as_u64).collect();
                 if let Some(picks) = output["picks"].as_array_mut() { picks.retain(|p| !p["first"].as_u64().is_some_and(|f| skip.contains(&f))); }
                 output["approved"] = json!(true);
-                if choice["always"] == true { stock::allow(true)?; }
+                if output["ask_download"] == true && choice["always"] == true { stock::allow(true)?; }
                 db::execute("UPDATE run_steps SET output=$2 WHERE run_id=$1 AND step='goruntu'", &[&run.id, &output.to_string()])?;
                 return Ok(None);
             }

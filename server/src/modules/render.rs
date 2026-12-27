@@ -132,7 +132,7 @@ pub fn thumb(film: &std::path::Path) -> Result<std::path::PathBuf> {
 pub fn render(project_id: i64, version: i32, job: &Job) -> Result<Value> {
     let project = projects::get(project_id)?;
     if project.version != version { return Err(invalid!("Proje, iş başlamadan değişti. Yeniden üretin.")); }
-    super::hub::ensure(project.recording_id, job)?;
+    if project.plan.voice.is_none() { super::hub::ensure(project.recording_id, job)?; }
     let work = tempfile::Builder::new().prefix("render-").tempdir_in(config::temp())?;
     let folder = work.path();
     let (plan, total) = (&project.plan, project.duration);
@@ -176,7 +176,11 @@ pub fn render(project_id: i64, version: i32, job: &Job) -> Result<Value> {
     }))?;
     let fade = |cut: f64| (total - cut).max(0.0);
     let voice = format!("[1:a:0]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.04,afade=t=out:st={}:d=0.25,apad,atrim=0:{total}", fade(0.25));
-    let mut a = args!["-f", "concat", "-safe", 0, "-i", "list.txt", "-ss", project.start, "-t", total, "-i", media::source(&project.recording_path)?];
+    let mut a = args!["-f", "concat", "-safe", 0, "-i", "list.txt"];
+    match &plan.voice {
+        Some(v) => a.extend(args!["-i", config::assets().join(stock::asset(v.asset_id)?.file)]),
+        None => a.extend(args!["-ss", project.start, "-t", total, "-i", media::source(&project.recording_path)?]),
+    }
     let audio = if let Some(id) = plan.ambience_id {
         a.extend(args!["-stream_loop", "-1", "-i", config::assets().join(stock::asset(id)?.file)]);
         format!("{voice},loudnorm=I=-15:TP=-2:LRA=11,aresample=48000[v];\

@@ -3,11 +3,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 import { VisualField } from "@/components/VisualField";
+import { VoiceField } from "@/components/VoiceField";
 import { api, message, STEPS, type Flow, type FlowConfig, type Settings, type StepConfig, type StepName } from "@/lib/api";
 
 const WHAT: Record<StepName, string> = {
   konu: "Konudan arama ifadeleri çıkarır", kesit: "Arşivden uygun bölümleri önerir", kaynak: "Metni basılı sayfayla karşılaştırır", senaryo: "Başlık, altyazı ve sahne fikri hazırlar",
-  kontrol: "Hazırlananın söze sadık olduğunu denetler", goruntu: "Animasyonu veya görüntüleri hazırlar", uretim: "Videoyu üretir", teslim: "Süre, ses ve altyazıyı denetler",
+  kontrol: "Hazırlananın söze sadık olduğunu denetler", ses: "Sözü yapay sesle okutur, altyazıyı ona göre zamanlar", goruntu: "Animasyonu veya görüntüleri hazırlar", uretim: "Videoyu üretir", teslim: "Süre, ses ve altyazıyı denetler",
 };
 const NOTES: StepName[] = ["konu", "kesit", "senaryo", "kontrol", "goruntu"];
 
@@ -47,7 +48,7 @@ export default function FlowSettings({ params }: { params: Promise<{ id: string 
 
       <h2>Adımlar</h2>
       <p className="muted">Sıra sabittir, çünkü doğrulama adımları atlanamaz. Kaynak uyuşmazlığı gibi sorunlarda akış onay istemeseniz de durur.</p>
-      {STEPS.map(([key, label]) => (
+      {STEPS.filter(([key]) => key !== "ses" || c.voice).map(([key, label]) => (
         <div key={key} className="link">
           <div className="row"><div className="grow"><h3>{label}</h3><span className="small muted">{WHAT[key]}</span></div>
             <label className="check"><input type="checkbox" checked={step(key).gate} onChange={(e) => setStep(key, { gate: e.target.checked })} />Onayımı bekle</label></div>
@@ -58,6 +59,7 @@ export default function FlowSettings({ params }: { params: Promise<{ id: string 
 
       <h2 className="actions">Video</h2>
       <VisualField value={c.visual} onChange={(visual) => change({ visual })} />
+      <VoiceField value={c.voice} onChange={(voice) => change({ voice })} tool={settings.tools.find((t) => t.kind === "ses")} always />
       <div className="row">
         <label>Hedef süre (saniye)<input type="number" min={15} max={120} value={c.target} onChange={(e) => change({ target: Number(e.target.value) })} /></label>
         <label>Kaynak<select value={c.source} onChange={(e) => change({ source: e.target.value })}><option value="">Sohbet ve kitaplar</option><option value="sohbet">Yalnız sohbetler</option><option value="kitap">Yalnız kitap okumaları</option></select></label>

@@ -85,5 +85,5 @@ NVIDIA kartı ve sürücüsü uygunsa MP4 kartla kodlanır. Değilse işlemci ku
 ## Sınırlar
 
 - Ses kaydını yazıya dökmez. Döküm hazır olmalıdır.
-- Fotoğraf gibi gerçekçi görüntü üretmez; animasyonları kodla çizer.
+- Fotoğraf gibi gerçekçi görüntüyü ve yapay sesi kendisi üretmez; bunun için [ücretli araçlardan](akislar.md#ücretli-araçlar-yapay-ses-görsel-ve-video) birinin anahtarı gerekir.
 - Tek kullanıcı içindir ve yalnız bu bilgisayardan açılır.

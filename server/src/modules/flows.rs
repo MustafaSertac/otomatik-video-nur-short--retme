@@ -1,4 +1,4 @@
-//! Akış motoru: konudan videoya sekiz adım, onay durakları, yeniden yapma ve sürdürme.
+//! Akış motoru: konudan videoya adımlar, onay durakları, yeniden yapma ve sürdürme.
 use std::collections::BTreeMap;
 use std::time::Instant;
 
@@ -12,8 +12,8 @@ use crate::error::{Error, Result};
 use crate::text::{collapse, head};
 use crate::{db, invalid, missing};
 
-/// Adımlar sabit sıradadır; doğrulama adımları atlanamaz.
-pub const STEPS: [&str; 8] = ["konu", "kesit", "kaynak", "senaryo", "kontrol", "goruntu", "uretim", "teslim"];
+/// Adımlar sabit sıradadır; doğrulama adımları atlanamaz. “ses” yalnız yapay ses seçiliyse çalışır.
+pub const STEPS: [&str; 9] = ["konu", "kesit", "kaynak", "senaryo", "kontrol", "ses", "goruntu", "uretim", "teslim"];
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -24,7 +24,7 @@ pub struct Step {
     pub connection: Option<i64>,
 }
 
-/// kind: sor, sade, stok, karisik, kitaplik, animasyon, blender
+/// kind: sor, sade, stok, karisik, kitaplik, animasyon, blender, gorsel, video (son ikisi ücretli araçla üretilir)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Visual {
@@ -45,22 +45,25 @@ pub struct Config {
     pub access: String,
     /// sohbet, kitap veya boş (hepsi)
     pub source: String,
+    /// Boşsa kayıttaki özgün ses, "yapay" ise Ayarlar'da seçilen ses.
+    pub voice: String,
     pub target: f64,
     /// Doluysa akış bu adımdan sonra biter.
     pub stop_after: String,
 }
 impl Default for Config {
-    fn default() -> Self { Config { steps: Default::default(), visual: Default::default(), access: String::new(), source: String::new(), target: 45.0, stop_after: String::new() } }
+    fn default() -> Self { Config { steps: Default::default(), visual: Default::default(), access: String::new(), source: String::new(), voice: String::new(), target: 45.0, stop_after: String::new() } }
 }
 
 impl Config {
     pub fn step(&self, name: &str) -> Step { self.steps.get(name).cloned().unwrap_or_default() }
     pub fn check(&self) -> Result<()> {
-        if self.steps.keys().any(|k| !STEPS.contains(&k.as_str())) || !(self.stop_after.is_empty() || STEPS.contains(&self.stop_after.as_str())) { return Err(invalid!("Akışta bilinmeyen bir adım var.")); }
+        if self.steps.keys().any(|k| !STEPS.contains(&k.as_str())) || !(self.stop_after.is_empty() || self.stop_after != "ses" && STEPS.contains(&self.stop_after.as_str())) { return Err(invalid!("Akışta bilinmeyen bir adım var.")); }
         if self.steps.values().any(|s| s.note.chars().count() > 2000) { return Err(invalid!("Ek talimat en çok 2000 harf olabilir.")); }
         if !["", "cli", "api", "coklu", "yerel"].contains(&self.access.as_str()) { return Err(invalid!("Erişim yöntemi geçersiz.")); }
         if !["", "sohbet", "kitap"].contains(&self.source.as_str()) { return Err(invalid!("Kaynak seçimi geçersiz.")); }
-        if !["sor", "sade", "stok", "karisik", "kitaplik", "animasyon", "blender"].contains(&self.visual.kind.as_str()) { return Err(invalid!("Görüntü tercihi geçersiz.")); }
+        if !["", "yapay"].contains(&self.voice.as_str()) { return Err(invalid!("Ses seçimi geçersiz.")); }
+        if !["sor", "sade", "stok", "karisik", "kitaplik", "animasyon", "blender", "gorsel", "video"].contains(&self.visual.kind.as_str()) { return Err(invalid!("Görüntü tercihi geçersiz.")); }
         if !(15.0..=120.0).contains(&self.target) { return Err(invalid!("Hedef süre 15 ile 120 saniye arasında olmalı.")); }
         if self.visual.kind == "blender" { return if ["", super::blender::OWN].contains(&self.visual.style.as_str()) { Ok(()) } else { Err(invalid!("3B sahne seçimi geçersiz.")) }; }
         for style in self.visual.list.iter().chain(Some(&self.visual.style).filter(|s| !s.is_empty())) { super::styles::known(style)?; }
@@ -168,7 +171,7 @@ fn enqueue(id: i64, step: &str, note: &str) -> Result<()> {
         Ok(tx.query_one("INSERT INTO run_steps(run_id,step,status,note) VALUES($1,$2,'suruyor',$3)
             ON CONFLICT(run_id,step) DO UPDATE SET status='suruyor',note=excluded.note,attention='',attempt=run_steps.attempt+1,updated=now() RETURNING attempt", &[&id, &step, &note])?.get(0))
     })?;
-    let kind = match step { "uretim" => "akis-video", "goruntu" if { let v = run(id)?.config.visual; v.kind == "animasyon" || (v.kind == "blender" && v.style == super::blender::OWN) } => "akis-goruntu", _ => "akis" };
+    let kind = match step { "uretim" => "akis-video", "goruntu" if { let v = run(id)?.config.visual; v.kind == "animasyon" || (v.kind == "blender" && v.style == super::blender::OWN) } => "akis-goruntu", "goruntu" if ["gorsel", "video"].contains(&run(id)?.config.visual.kind.as_str()) => "akis-arac", "ses" => "akis-arac", _ => "akis" };
     let version: i32 = db::conn()?.query_one("UPDATE runs SET status='suruyor',step=$2,message='',version=version+1,updated=now() WHERE id=$1 RETURNING version", &[&id, &step])?.get(0);
     let job = jobs::add(kind, json!({"run": id, "step": step, "attempt": attempt, "version": version}), if step == "uretim" { run(id)?.project_id } else { None })?;
     db::execute("UPDATE runs SET job_id=$1 WHERE id=$2 AND version=$3", &[&job["id"].as_i64(), &id, &version])?;
@@ -225,7 +228,8 @@ fn forward(id: i64, step: &str) -> Result<()> {
     let run = run(id)?;
     let at = STEPS.iter().position(|s| *s == step).unwrap_or(0);
     if run.config.stop_after == step || at + 1 == STEPS.len() { return state(id, "bitti", ""); }
-    enqueue(id, STEPS[at + 1], "")
+    let next = if STEPS[at + 1] == "ses" && run.config.voice.is_empty() { at + 2 } else { at + 1 };
+    enqueue(id, STEPS[next], "")
 }
 
 fn guard(id: i64, version: i32) -> Result<Run> {
@@ -269,8 +273,8 @@ pub fn redo(id: i64, step: &str, version: i32, note: &str, choice: &Value) -> Re
     if config.visual.kind == "animasyon" && config.visual.style.is_empty() { config.visual.style = run.output("goruntu")?["style"].as_str().unwrap_or("").into(); }
     let style = config.visual.style.clone();
     if !choice["visual"].is_null() { config.visual = serde_json::from_value(choice["visual"].clone())?; config.check()?; steps::preflight(&config)?; }
-    // Yarım kalan indirme onayı yeni aramayı engellemesin.
-    if step == "goruntu" { db::execute("UPDATE run_steps SET output=NULL WHERE run_id=$1 AND step=$2", &[&id, &step])?; }
+    // Yarım kalan izin yeni öneriyi engellemesin.
+    if ["ses", "goruntu"].contains(&step) { db::execute("UPDATE run_steps SET output=NULL WHERE run_id=$1 AND step=$2", &[&id, &step])?; }
     if choice["fresh"] == true || (config.visual.kind == "animasyon" && config.visual.style != style) { super::animate::fresh(id)?; }
     db::execute("UPDATE runs SET fixed=false,config=$2 WHERE id=$1", &[&id, &serde_json::to_string(&config)?])?;
     enqueue(id, begin(&run, step), note.trim())?;

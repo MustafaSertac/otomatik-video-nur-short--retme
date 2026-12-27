@@ -64,7 +64,7 @@ export default function Editor({ params }: { params: Promise<{ id: string }> }) 
     return () => clearTimeout(timer);
   }, [dirty, project, save]);
 
-  const start = project?.start ?? 0, duration = project?.duration ?? 0;
+  const voice = project?.plan.voice, start = voice ? 0 : project?.start ?? 0, duration = project?.duration ?? 0;
   useEffect(() => {
     if (!playing) return;
     let frame = 0;
@@ -161,6 +161,8 @@ export default function Editor({ params }: { params: Promise<{ id: string }> }) 
 
       {project.gaps > 0 && <p className="error">Bu aralığın içinde arşivde bulunmayan bir bölüm var. Anlam bütünlüğünü basılı metinden kontrol edin.</p>}
 
+      {voice && <p>Söz yapay sesle okunuyor ({voice.name}). Altyazı metnini değiştirirseniz ses değişmez. <button type="button" disabled={busy || dirty} onClick={() => confirm("Kayıttaki özgün sese dönülsün mü? Altyazı zamanları da kayda göre ayarlanır.") && act(async () => { audio.current?.pause(); const back = await api<Project>(`/projects/${project.id}/voice`, { method: "DELETE" }); latest.current = back; setProject(back); setTime(0); setIndex(0); })}>Özgün sese dön</button></p>}
+
       <div className="editor">
         <section className="stage" aria-label="Önizleme">
           <div className="phone">
@@ -175,7 +177,7 @@ export default function Editor({ params }: { params: Promise<{ id: string }> }) 
             <button type="button" className="round" onClick={toggle} aria-label={playing ? "Durdur" : "Oynat"}>{playing ? "❚❚" : "▶"}</button>
             <span className="digits">{clock(time, true)} / {clock(duration, true)}</span>
           </div>
-          <audio ref={audio} src={`/api/recordings/${project.recording_id}/audio`} preload="metadata" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
+          <audio ref={audio} src={voice ? `/api/assets/${voice.asset_id}/file` : `/api/recordings/${project.recording_id}/audio`} preload="metadata" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
         </section>
 
         <section className="scenes" aria-label="Sahneler">
@@ -206,7 +208,7 @@ export default function Editor({ params }: { params: Promise<{ id: string }> }) 
             <label>Ortam sesi
               <select value={project.plan.ambience_id ?? ""} onChange={(e) => setPlan({ ambience_id: e.target.value ? Number(e.target.value) : null })}>
                 <option value="">Yok</option>
-                {assets.filter((a) => a.kind === "audio").map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
+                {assets.filter((a) => a.kind === "audio" && a.provider !== "elevenlabs").map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
               </select>
             </label>
             {project.plan.ambience_id && <label>Ortam sesi düzeyi: {project.plan.ambience_db} dB<input type="range" min={-40} max={-10} step={1} value={project.plan.ambience_db} onChange={(e) => setPlan({ ambience_db: Number(e.target.value) })} /></label>}
@@ -254,7 +256,7 @@ export default function Editor({ params }: { params: Promise<{ id: string }> }) 
           </div>
         </section>
       )}
-      {!dirty && <Share key={project.version} id={project.id} />}
+      {!dirty && !voice && <Share key={project.version} id={project.id} />}
     </div>
   );
 }

@@ -15,4 +15,5 @@ pub mod share;
 pub mod steps;
 pub mod stock;
 pub mod styles;
+pub mod tools;
 pub mod transcripts;

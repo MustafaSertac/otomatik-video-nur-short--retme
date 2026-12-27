@@ -36,6 +36,7 @@ fn digest(words: &[String]) -> String { hex::encode(Sha256::digest(words.join(" 
 
 fn build(id: i64) -> Result<(String, Shared, Vec<String>)> {
     let p = projects::get(id)?;
+    if p.plan.voice.is_some() { return Err(invalid!("Yapay sesle okunan proje depoya kaydedilemez; ses dosyası diğer bilgisayarda bulunmaz. Önce düzenleyicide özgün sese dönün.")); }
     let r = db::conn()?.query_one("SELECT path,source,origin IS NOT NULL FROM recordings WHERE id=$1", &[&p.recording_id])?;
     let (path, source, public): (String, String, bool) = (r.get(0), r.get(1), r.get(2));
     // Yerel dosya yolu herkese açık depoya yazılmaz.
@@ -50,7 +51,7 @@ fn build(id: i64) -> Result<(String, Shared, Vec<String>)> {
         if let Some(i) = spot { at = i + mine.len(); }
         let asset = match s.asset_id {
             Some(a) => { let a = super::stock::asset(a)?;
-                if ["upload", "animasyon", "blender"].contains(&a.provider.as_str()) { let n = format!("“{}” dosyası depoya konmaz; diğer bilgisayarda eksik görünür.", a.title); if !notes.contains(&n) { notes.push(n); } None } else { Some([a.provider, a.provider_id]) } }
+                if ["upload", "animasyon", "blender"].contains(&a.provider.as_str()) || super::tools::made(&a.provider) { let n = format!("“{}” dosyası depoya konmaz; diğer bilgisayarda eksik görünür.", a.title); if !notes.contains(&n) { notes.push(n); } None } else { Some([a.provider, a.provider_id]) } }
             None => None,
         };
         scenes.push(Shot { start: s.start_sec, end: s.end_sec, text: (!talk).then(|| s.text.clone()), words: if talk { spot.map(|i| [i, i + mine.len()]) } else { None }, visual: s.visual.clone(), estimated: s.estimated,

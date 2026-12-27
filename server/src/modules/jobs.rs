@@ -19,7 +19,7 @@ static STOP: AtomicBool = AtomicBool::new(false);
 static CANCEL: LazyLock<Mutex<HashSet<i64>>> = LazyLock::new(Default::default);
 
 /// Uzun işler birbirini bekletmesin diye her türün kendi sırası vardır.
-pub const LANES: [(&str, usize); 6] = [("genel", 2), ("video", 1), ("ses", 2), ("toplu", 1), ("zeka", 2), ("cizim", 1)];
+pub const LANES: [(&str, usize); 7] = [("genel", 2), ("video", 1), ("ses", 2), ("toplu", 1), ("zeka", 2), ("cizim", 1), ("arac", 2)];
 
 pub struct Job {
     pub id: i64,

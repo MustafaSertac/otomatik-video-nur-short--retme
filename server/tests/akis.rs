@@ -197,6 +197,10 @@ export const openDemo = async dir => {
     make(&["-f", "lavfi", "-i", "color=c=teal:s=270x480:r=30:d=20", "-pix_fmt", "yuv420p"], &library.join("film.mp4"));
     std::fs::write(render.join("video.mjs"), "import fs from 'fs'; fs.copyFileSync('film.mp4', process.argv[process.argv.indexOf('--out') + 1]);").unwrap();
     std::fs::write(library.join(".studyo-kurulum"), styles::COMMIT).unwrap();
+    // Kütüphane kurulu ama tarayıcı yok: film kodlanmadan kurulur.
+    let cli = library.join("node_modules/playwright-core");
+    std::fs::create_dir_all(&cli).unwrap();
+    std::fs::write(cli.join("cli.js"), "const fs = require('fs'), d = process.env.PLAYWRIGHT_BROWSERS_PATH + '/chromium_headless_shell-1'; fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(d + '/INSTALLATION_COMPLETE', '');").unwrap();
 
     // Stil boş: önerilenlerden ilki kendiliğinden seçilir. Yeni stilin ilk filmi onay ister.
     let mut wish = config(&[], "");
@@ -224,6 +228,16 @@ export const openDemo = async dir => {
     assert_eq!(r["films"].as_array().unwrap().len(), 4, "{r}");
     let films = db::one("SELECT count(DISTINCT asset_id)::int AS n FROM films WHERE run_id=$1", &[&id]).unwrap().unwrap();
     assert_eq!(films["n"], 4, "her sürüm kendi filmini kullanmalı");
+    assert!(library.join(".tarayici/chromium_headless_shell-1/INSTALLATION_COMPLETE").is_file(), "eksik tarayıcı kurulmalı");
+    f.clear(&r);
+    // Çizim aracı bozuksa yapay zekâya kod düzelttirilmez.
+    std::fs::write(render.join("page.mjs"), "export const closeServer = () => {}; export const openDemo = async () => { console.error('the headless browser for playwright-core 1 is not installed.'); process.exit(1); };").unwrap();
+    let mut wish = config(&[], "");
+    wish["visual"] = json!({"kind": "animasyon", "style": "watercolor"});
+    let r = f.wait(f.start("Tohum", wish)[0]);
+    assert_eq!(r["status"], "durdu", "{r}");
+    assert!(r["message"].as_str().unwrap().contains("sorun film kodunda değil"), "{r}");
+    assert!(std::fs::read_to_string(animate::folder(r["id"].as_i64().unwrap()).join("film.js")).unwrap().starts_with("// baştan"), "kod düzelttirilmemeli");
     f.clear(&r);
     std::fs::remove_dir_all(&library).unwrap();
 }

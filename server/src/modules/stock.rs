@@ -467,7 +467,7 @@ pub fn remove(id: i64) -> Result<()> {
     let item = asset(id)?;
     for row in db::conn()?.query("SELECT title,plan FROM projects", &[])? {
         let plan: Plan = serde_json::from_str(row.get(1))?;
-        if plan.ambience_id == Some(id) || plan.scenes.iter().any(|s| s.asset_id == Some(id)) {
+        if plan.ambience_id == Some(id) || plan.voice.as_ref().is_some_and(|v| v.asset_id == id) || plan.scenes.iter().any(|s| s.asset_id == Some(id)) {
             return Err(invalid!("Bu medya “{}” projesinde kullanılıyor.", row.get::<_, &str>(0)));
         }
     }

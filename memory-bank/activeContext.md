@@ -6,13 +6,18 @@ _Son güncelleme: 2026-12-27_
 
 Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor, video çıkıyor. Kullanım: [docs/studyo.md](../docs/studyo.md), [docs/akislar.md](../docs/akislar.md).
 
-Son eklenen: 3B sahneler (`blender.rs`, `server/kits/blender/`). Ondan önce: **Videolarım** listesinde küçük resimler (`render::thumb`, `/api/outputs/{dosya}/thumb`).
+Son eklenen: 3B sahneler (`blender.rs`, `server/kits/blender/`).
+
+Son düzeltme: “Animasyon 4 turda düzelmedi … headless browser is not installed” hatası. Çizim tarayıcısı artık kütüphane klasöründe; eksikse kendiliğinden kurulur.
+
+Önceki ekleme: **Videolarım** listesinde küçük resimler (`render::thumb`, `/api/outputs/{dosya}/thumb`).
 
 ## Kararlar
 
 - Arka uç ve depo araçları Rust (kullanıcı kararı). Eski Python sürümü `backend/` ve `studio.py` içinde karşılaştırma için duruyor; kullanıcı kalmasını istedi (2026-12-27).
 - Belirleyici olan sağlayıcı değil erişim yöntemi: CLI (varsayılan), tek API, çok yönlü, yerel.
 - Öncelik kolay kullanım (kullanıcı isteği). Yeni özellik eklerken açılış ekranı sade kalmalı.
+- Ses, görsel ve video için ücretli araçlar Stüdyo ayarlarından seçilir (kullanıcı isteği). Whisper, Sora ve Veo yok: Whisper kullanılmıyor, Sora kapatıldı, Veo da Gemini API'den kalktı (yerine Gemini Omni Flash).
 - Doğa videoları otomatik iner, ama önce kullanıcı izni gerekir ve ne yapıldığı ekranda anlaşılır biçimde yazar (kullanıcı isteği). Pixabay otomatik arama için kullanıcının ücretsiz anahtarını ister.
 - Whisper kullanılmıyor. Ses ve zamanlı metin kaynağı Hugging Face'teki `risaleinur` hesabı.
 - Sohbet metni depoya girmez, kaynağından iner. Sesler gerektikçe veya toplu iner. Projeler `seed/projeler/` klasörüne kullanıcı isterse yazılır.
@@ -28,3 +33,5 @@ Son eklenen: 3B sahneler (`blender.rs`, `server/kits/blender/`). Ondan önce: **
 - Kullanıcı Ayarlar'a Wikimedia iletişim adresini yazınca indirmeyi bu kimlikle yeniden dene (yeni kimlikle henüz denenmedi).
 - Yerel Ollama modeliyle akışı bir kez dene.
 - Pexels ve Pixabay kaynaklarını anahtar girilince dene.
+- Kullanıcı bir araç anahtarı girince Üretim araçlarını gerçek servisle, önce kısa bir seslendirmeyle dene.
+- README'deki v1.0.0 indirmeleri yeni ajan kurallarını içermiyor; yeni sürüm gerekir.
