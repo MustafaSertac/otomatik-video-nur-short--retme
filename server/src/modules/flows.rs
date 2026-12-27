@@ -251,16 +251,20 @@ pub fn approve(id: i64, step: &str, version: i32, choice: &Value) -> Result<Valu
 
 /// Bir adımı, istenirse notla, yeniden yapar. Sonraki adımlar geçersiz olur.
 /// `choice.visual` görüntü tercihini değiştirir, `choice.fresh` çizimi eskisinden değil baştan başlatır.
+/// Animasyon stili değişirse çizim her durumda baştan başlar.
 pub fn redo(id: i64, step: &str, version: i32, note: &str, choice: &Value) -> Result<Value> {
     let run = guard(id, version)?;
     if run.status == "suruyor" { return Err(invalid!("Önce süren adımın bitmesini bekleyin veya iptal edin.")); }
     if db::one("SELECT 1 AS n FROM run_steps WHERE run_id=$1 AND step=$2", &[&id, &step])?.is_none() { return Err(invalid!("Bu adıma henüz gelinmedi.")); }
     if note.chars().count() > 2000 { return Err(invalid!("Not en çok 2000 harf olabilir.")); }
     let mut config = run.config.clone();
+    // Önerilenlerden kendiliğinden seçilen stil ayarda boş durur; revize aynı stilde sürsün.
+    if config.visual.kind == "animasyon" && config.visual.style.is_empty() { config.visual.style = run.output("goruntu")?["style"].as_str().unwrap_or("").into(); }
+    let style = config.visual.style.clone();
     if !choice["visual"].is_null() { config.visual = serde_json::from_value(choice["visual"].clone())?; config.check()?; steps::preflight(&config)?; }
     // Yarım kalan indirme onayı yeni aramayı engellemesin.
     if step == "goruntu" { db::execute("UPDATE run_steps SET output=NULL WHERE run_id=$1 AND step=$2", &[&id, &step])?; }
-    if choice["fresh"] == true { super::animate::fresh(id)?; }
+    if choice["fresh"] == true || (config.visual.kind == "animasyon" && config.visual.style != style) { super::animate::fresh(id)?; }
     db::execute("UPDATE runs SET fixed=false,config=$2 WHERE id=$1", &[&id, &serde_json::to_string(&config)?])?;
     enqueue(id, step, note.trim())?;
     view(id)

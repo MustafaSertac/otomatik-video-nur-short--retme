@@ -31,5 +31,8 @@ pub fn answer(user: &str, schema: &Value, mode: &str) -> Value {
         json!({"baslik": "Tohumun sabrı", "aciklama": "Küçük bir tohumun hikâyesi.", "sahneler": scenes, "kelimeler": [{"sira": 0, "anlam": "sayı"}]})
     } else if has("uygun") {
         if mode == "itiraz" { json!({"uygun": false, "itirazlar": [{"yer": "Başlık", "sorun": "Sözde yok.", "oneri": "Değiştir."}]}) } else { json!({"uygun": true, "itirazlar": []}) }
-    } else { json!({"ok": true}) }
+    } else if has("oneriler") { json!({"oneriler": [{"stil": "watercolor", "neden": "Sakin."}]}) }
+    else if has("kod") { json!({"kod": format!("// baştan\n{}", "// sahne çizimi\n".repeat(20))}) }
+    else if has("duzeltmeler") { json!({"duzeltmeler": [{"eski": "// baştan", "yeni": "// düzeltildi"}]}) }
+    else { json!({"ok": true}) }
 }

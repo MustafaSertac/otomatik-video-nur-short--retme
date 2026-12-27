@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { Again, type Mode } from "@/components/Again";
 import { Progress } from "@/components/Progress";
-import { VisualField } from "@/components/VisualField";
+import { currentLook, VisualField } from "@/components/VisualField";
 import { active, api, clock, message, number, RUN_STATUS, STEPS, type Run, type RunStep, type Scene, type StepName, type VisualConfig } from "@/lib/api";
 
 /** Onay beklerken kullanıcıya ne yapacağını söyler. */
@@ -152,13 +152,14 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
   const [open, setOpen] = useState<StepName | null>(null);
   const [choice, setChoice] = useState<Record<string, unknown>>({});
   const [note, setNote] = useState("");
+  const [visual, setVisual] = useState<VisualConfig | null>(null);
   const [again, setAgain] = useState<Mode | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const version = useRef(0);
 
   const take = useCallback((next: Run) => {
-    if (next.version !== version.current) { version.current = next.version; setChoice({}); setNote(""); setOpen(null); setAgain(null); }
+    if (next.version !== version.current) { version.current = next.version; setChoice({}); setNote(""); setVisual(null); setOpen(null); setAgain(null); }
     setRun(next);
   }, []);
   const refresh = useCallback(() => api<Run>(`/runs/${id}`).then(take, (e) => setError(message(e))), [id, take]);
@@ -206,9 +207,10 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
             <button type="button" className="quiet" disabled={busy} onClick={() => act("/cancel")}>Üretimi iptal et</button></p>}
           {run.status !== "suruyor" && step.status !== "suruyor" && !["kaynak", "uretim", "teslim"].includes(shown) && (
             <details className="panel">
-              <summary>{shown === "kesit" ? "Başka öner" : "Notla yeniden yap"}</summary>
+              <summary>{shown === "kesit" ? "Başka öner" : shown === "goruntu" ? "Stili değiştir veya notla yeniden yap" : "Notla yeniden yap"}</summary>
               <label>Ne değişsin?<textarea rows={3} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} placeholder={shown === "goruntu" ? "3. sahnede kişi daha büyük olsun" : "Daha kısa ve bir benzetme içeren bir yer olsun"} /></label>
-              <button type="button" disabled={busy} onClick={() => act(`/steps/${shown}/redo`, { version: run.version, note })}>Yeniden yap</button>
+              {shown === "goruntu" && !step.output?.ask && <VisualField value={visual ?? currentLook(run)} onChange={setVisual} ask={false} />}
+              <button type="button" disabled={busy} onClick={() => act(`/steps/${shown}/redo`, { version: run.version, note, choice: shown === "goruntu" && visual ? { visual } : {} })}>Yeniden yap</button>
               <p className="small muted actions">Bu adımdan sonraki adımlar da yenilenir.</p>
             </details>
           )}

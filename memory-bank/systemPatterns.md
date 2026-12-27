@@ -15,11 +15,11 @@ Her geçişte proje kodu ve sürüm taşınır. Kaynak değişirse eski doğrula
 
 ## Paketleme
 
-`openbot-transfer.json` + 6 `SKILL.md` → `tools/package.py` → `video-ekibi.zip` (7 dosya, bayt düzeyinde tekrarlanabilir).
+`openbot-transfer.json` + 6 `SKILL.md` → `arac paket` (`tools/src/package.rs`) → `video-ekibi.zip` (7 dosya, bayt düzeyinde tekrarlanabilir).
 
 ## Bozulmaması gerekenler
 
-- Ajan anahtarları ve sırası `package.py` içindeki `KEYS` ile aynı olmalı.
+- Ajan anahtarları ve sırası `package.rs` içindeki `KEYS` ile aynı olmalı.
 - Beceri yolu `agents/<anahtar>/skills/video-ekibi-<anahtar>/SKILL.md`; dosya başındaki `name` klasör adıyla eşleşmeli.
 - Ajanın `description` alanı 1–2000 karakter olmalı ve `SKILL.md` ile çelişmemeli. Eşlik otomatik denetlenmez, ikisi elle birlikte güncellenir.
 - `routines` ve `memories` boş; `files`, `avatar`, `settings`, `shared` `null`; `signedIn` boş kalmalı. Böylece kişisel veri pakete girmez.
@@ -27,7 +27,7 @@ Her geçişte proje kodu ve sürüm taşınır. Kaynak değişirse eski doğrula
 
 ## Sahne listesi
 
-`shotlist.json`: `id` 1'den sıralı; `start_sec` / `end_sec` film zamanı; sahneler boşluksuz ve çakışmasız; son sahne `duration_sec` ile biter; her sahne tek altyazıdır. `tools/subtitles.py` bunları denetler.
+`shotlist.json`: `id` 1'den sıralı; `start_sec` / `end_sec` film zamanı; sahneler boşluksuz ve çakışmasız; son sahne `duration_sec` ile biter; her sahne tek altyazıdır. `arac altyazi` (`tools/src/subtitles.rs`) bunları denetler.
 
 ## Stüdyo
 
@@ -51,7 +51,7 @@ Her geçişte proje kodu ve sürüm taşınır. Kaynak değişirse eski doğrula
 - Biten adımlar kalıcıdır; bir adım yenilenirse sonrakiler geçersiz olur. Yeniden açılışta **Sürdür**.
 - Claude CLI alt sürecinden `ANTHROPIC_API_KEY` çıkarılır, yoksa ücretli API'ye geçebilir. Panelden serbest komut yazılamaz.
 - `seed/` ve `share`: sohbet metni, anahtar veya yerel dosya yolu yazılmaz. Sohbet projesinde kelime aralığı ve özet durur. Kayıtlar numarayla değil `path` ile eşlenir.
-- Projenin videoları `projects::films` ile bulunur (`jobs` ve eski kayıtlar için `run_steps`). Revize ve yeniden üretme (`flows::redo`) önceki videoyu silmez; `fresh` çizimi eskisinden değil baştan başlatır.
+- Projenin videoları `projects::films` ile bulunur (`jobs` ve eski kayıtlar için `run_steps`). Revize ve yeniden üretme (`flows::redo`) önceki videoyu silmez; `fresh` çizimi eskisinden değil baştan başlatır. Animasyon stili değişirse çizim her durumda baştan başlar; stil belirtilmezse son filmin stili sürer.
 - Altyazı rengi `render::light_band` ile zeminin parlaklığına göre seçilir.
 - Yalnız animasyon `cizim` şeridini bekler; sade ve stok görüntü beklemez.
 - Doğrulanmamış alıntı varsa çıktı TASLAK damgalıdır; metin veya kaynak değişince doğrulama düşer.
@@ -65,4 +65,4 @@ Her geçişte proje kodu ve sürüm taşınır. Kaynak değişirse eski doğrula
 
 ## Animasyon
 
-`tools/animate.py` (`CH` bölüm listesi) + `tools/player.html` şablonu → `assets/akis.gif`, `akis.mp4`, `akis.html`. `assets/akis.html` üretilen dosyadır; değişiklik şablonda yapılır.
+`arac akis` (`tools/src/animate.rs`, `CHAPTERS` bölüm listesi) + `tools/player.html` şablonu → `assets/akis.gif`, `akis.mp4`, `akis.html`. `assets/akis.html` üretilen dosyadır; değişiklik şablonda yapılır.

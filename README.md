@@ -73,7 +73,7 @@ Aşağıdaki metni **Video** ajanına gönderin. Kaynak dosyası yüklemeden iş
 
 **Ders kaydıyla** Video → Kesit → Risale Doğrulama → Senaryo → gerekiyorsa Stok Video Üretme → Dikey Kurgu sırasını izleyin. **Kendi çekimlerinizle** Senaryo → Dikey Kurgu yeterli olabilir. Ajanlar arası iletişim yoksa önceki ajanın teslim notunu ve dosyalarını sıradakine iletin.
 
-[Altı ajan için hazır mesajlar ve teslim örneği](docs/uygulama.md) · [Kendi sisteminize uyarlama ve Python komutları](docs/entegrasyon.md)
+[Altı ajan için hazır mesajlar ve teslim örneği](docs/uygulama.md) · [Kendi sisteminize uyarlama ve komutlar](docs/entegrasyon.md)
 
 ## Depoda ne var?
 

@@ -8,7 +8,7 @@ Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor,
 
 ## Kararlar
 
-- Arka uç Rust (kullanıcı kararı). Eski Python sürümü `backend/` ve `studio.py` içinde karşılaştırma için duruyor; silmek için kullanıcıya sorulacak.
+- Arka uç ve depo araçları Rust (kullanıcı kararı). Eski Python sürümü `backend/` ve `studio.py` içinde karşılaştırma için duruyor; kullanıcı kalmasını istedi (2026-12-27).
 - Belirleyici olan sağlayıcı değil erişim yöntemi: CLI (varsayılan), tek API, çok yönlü, yerel.
 - Öncelik kolay kullanım (kullanıcı isteği). Yeni özellik eklerken açılış ekranı sade kalmalı.
 - Doğa videoları otomatik iner, ama önce kullanıcı izni gerekir ve ne yapıldığı ekranda anlaşılır biçimde yazar (kullanıcı isteği). Pixabay otomatik arama için kullanıcının ücretsiz anahtarını ister.
@@ -22,5 +22,4 @@ Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor,
 
 - Kullanıcı Ayarlar'a Wikimedia iletişim adresini yazınca indirmeyi bu kimlikle yeniden dene (yeni kimlikle henüz denenmedi).
 - Yerel Ollama modeliyle akışı bir kez dene.
-- Python `backend/` ve `studio.py` silinsin mi, kullanıcıya sor.
 - Pexels ve Pixabay kaynaklarını anahtar girilince dene.

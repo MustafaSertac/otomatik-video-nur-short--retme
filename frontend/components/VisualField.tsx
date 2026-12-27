@@ -2,11 +2,17 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Progress } from "@/components/Progress";
-import { api, message, VISUALS, watch, type Job, type Styles, type VisualConfig } from "@/lib/api";
+import { api, message, VISUALS, watch, type Job, type Run, type Styles, type VisualConfig } from "@/lib/api";
 
 const TIME: Partial<Record<VisualConfig["kind"], string>> = {
   sade: "Yaklaşık 2 dakika sürer.", stok: "Söze uygun gerçek görüntüler (su, orman, gökyüzü, yağmur) aranır. İndirmeden önce size sorulur; Ayarlar sayfasında otomatik indirmeye izin verebilirsiniz.", karisik: "Yaklaşık 3 dakika sürer. Seçilen görüntüler bilgisayarınıza indirilir.",
 };
+
+/** Üretimin şu anki görüntüsü. Önerilenlerden kendiliğinden seçilen stil ayarda değil, adımın çıktısında durur. */
+export function currentLook(run: Run): VisualConfig {
+  const { kind, style } = run.config.visual;
+  return { kind, style: style || (kind === "animasyon" ? run.steps.find((s) => s.step === "goruntu")?.output?.style ?? "" : ""), list: [] };
+}
 
 /** Animasyon kütüphanesini bir kez kurar. */
 export function Installer({ styles, onDone }: { styles: Styles; onDone: () => void }) {

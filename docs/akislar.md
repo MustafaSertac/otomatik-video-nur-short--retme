@@ -34,10 +34,10 @@ Görüntü olarak **Doğa videoları** seçilirse stüdyo her sahnenin sözüne 
 
 Biten videonun yanında ve **Videolarım** listesinde iki düğme vardır:
 
-- **Revize et:** neresinin değişeceğini seçip isteğinizi yazın ("3. sahnede kişi daha büyük olsun"). Çizimde yalnız istenen yer düzeltilir.
-- **Yeniden üret:** aynı sözü başka bir stille baştan çizdirir veya aynı konuda başka bir söz bulur.
+- **Revize et:** neresinin değişeceğini seçip isteğinizi yazın ("3. sahnede kişi daha büyük olsun"). Stil aynı kalırsa çizimde yalnız istenen yer düzeltilir. İsterseniz aynı yerden görüntüyü veya animasyon stilini değiştirin; stil değişince not yazmak gerekmez ve bütün sahneler baştan çizilir.
+- **Yeniden üret:** aynı sözü, seçtiğiniz görüntü ve stille baştan çizdirir veya aynı konuda başka bir söz bulur.
 
-Önceki video silinmez, **Önceki sürümler** altında kalır. Üretim sürerken beklediği bir adımı da not yazıp yeniden yaptırabilirsiniz; sonraki adımlar yenilenir. Stüdyo kapanırsa **Sürdür** ile kaldığı adımdan devam eder. Video hiçbir yere yüklenmez.
+Önceki video silinmez, **Önceki sürümler** altında kalır. Üretim sürerken beklediği bir adımı da not yazıp yeniden yaptırabilir, **Görüntü** adımında stili değiştirebilirsiniz; sonraki adımlar yenilenir. Stüdyo kapanırsa **Sürdür** ile kaldığı adımdan devam eder. Video hiçbir yere yüklenmez.
 
 ## Yapay zekâya erişim
 

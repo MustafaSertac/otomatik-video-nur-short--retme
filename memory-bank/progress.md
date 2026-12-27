@@ -9,8 +9,8 @@ _Son güncelleme: 2026-12-27_
 - Sahne listesinden SRT üretimi
 - Kurulum, uygulama ve entegrasyon belgeleri
 - 14 bölümlük animasyon ve oynatıcı
-- Stüdyo: Rust arka uç, Next.js panel, çift tıkla açılan `baslat.cmd`. Rust testleri: 16 saf, uçtan uca stüdyo, 10 bölümlük akış, Redis'siz çalışma; hepsi geçiyor (2026-12-27)
-- Akışlar: 8 adım, dört erişim yöntemi, onay, konu listesi, sürdürme; biten videoyu revize etme ve yeniden üretme, önceki sürümler
+- Stüdyo: Rust arka uç, Next.js panel, çift tıkla açılan `baslat.cmd`. Stüdyo testleri: 16 saf, uçtan uca stüdyo, 11 bölümlük akış, Redis'siz çalışma; hepsi geçiyor (2026-12-27)
+- Akışlar: 8 adım, dört erişim yöntemi, onay, konu listesi, sürdürme; biten videoyu revize etme ve yeniden üretme (ikisinde de görüntü ve animasyon stili değişebilir), önceki sürümler
 - Doğa videoları: Wikimedia kaynağı (iletişim adresi ister), izin ayarı, siteden elle indirip ekleme. Gerçek arama ve bir şelale videosunun indirilmesi denendi (2026-12-27)
 - Gerçek denemeler (Claude CLI, 2026-12-27): bir yarı otomatik ve iki konuluk tam otomatik çöp adam videosu tamamlandı, 32–49 sn. Kodlama 4–7 dk, film başına yaklaşık 80–120 bin belirteç. Su Mürekkebi stiliyle 61 sn'lik film: onay dışında 14 dk, 168 bin belirteç
 - Altyazı zamanlaması: ilk videonun elle bulunan 12 sınırının 12'si ±0,3 sn içinde
@@ -20,7 +20,7 @@ _Son güncelleme: 2026-12-27_
 - Arama ölçümü, gerçek arşiv (661.353 cümle), indirme ve video üretimi sürerken: konu aramaları 16–96 ms, "bir" ve "ve" gibi en sık kelimeler en çok 284 ms
 - Önbellek ölçümü (ortanca): PostgreSQL 47 ms, Redis 10 ms, süreç belleği 6 ms. Redis durdurulduğunda arama sürdü; ilk istek 0,4 sn
 - 15 saniyelik deneme videosu işlemciyle 15 saniyede üretildi
-- 6 testin tamamı geçiyor (2026-12-27); `video-ekibi.zip` kaynaklarla eşleşiyor
+- Depo araçları Python'dan Rust'a çevrildi (`tools/`, `arac`). ZIP, SRT ve `akis.html` eski Python çıktısıyla bayt bayt aynı, animasyon gözle aynı (SSIM 0,963). 7 test geçiyor (2026-12-27)
 
 ## Doğrulanmamış
 
@@ -34,5 +34,4 @@ _Son güncelleme: 2026-12-27_
 - Kitap seslerinin lisansı iki veri kümesinde farklı yazıyor (CC BY 4.0 ve ticari olmayan); sohbetlerde lisans yok. Ticari yayından önce netleşmeli.
 - 99 stilin çoğu gerçek filmde denenmedi; galeride "Henüz denenmedi" yazar. Üç stil görsel üreten servis ister ve kilitlidir.
 - Animasyonlarda müzik ve efekt sesi yok.
-- `tools/animate.py` için test yok; Windows'a özgü sorunları [techContext.md](techContext.md) içinde.
 - `SKILL.md` ile profil `description` uyumunu denetleyen test yok.
