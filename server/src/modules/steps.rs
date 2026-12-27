@@ -24,6 +24,7 @@ pub fn preflight(config: &Config) -> Result<()> {
     if config.visual.kind == "animasyon" && !super::styles::installed() {
         return Err(invalid!("Animasyon için çizim kütüphanesi kurulu değil. “Kütüphaneyi kur” düğmesine basın veya başka bir görüntü seçin."));
     }
+    if config.visual.kind == "blender" && config.visual.style == super::blender::OWN { super::blender::ready()?; }
     let all = db::list("SELECT * FROM connections ORDER BY id", &[])?.into_iter().map(serde_json::from_value).collect::<std::result::Result<Vec<ai::Connection>, _>>()?;
     let mut access = ai::access()?;
     if !config.access.is_empty() { access.method = config.access.clone(); }
@@ -42,6 +43,7 @@ pub fn execute(run: &Run, step: &str, job: &Job, used: &mut Vec<Used>) -> Result
         "uretim" => {
             let visual = run.output("goruntu")?;
             if visual["kind"] == "animasyon" { super::animate::film(run, &visual, job)?; }
+            if visual["kind"] == "blender" { super::blender::film(run, &visual, job)?; }
             let p = projects::get(project(run)?)?;
             Ok(Outcome::Done(render::render(p.id, p.version, job)?))
         }
@@ -53,7 +55,7 @@ pub fn execute(run: &Run, step: &str, job: &Job, used: &mut Vec<Used>) -> Result
 fn project(run: &Run) -> Result<i64> { run.project_id.ok_or_else(|| invalid!("Bu üretimin projesi silinmiş. Senaryo adımını yeniden yapın.")) }
 
 #[allow(clippy::too_many_arguments)]
-fn ask<T>(run: &Run, step: &str, job: &Job, used: &mut Vec<Used>, task: &str, data: &str, schema: Value, check: impl Fn(Value) -> Result<T>) -> Result<T> {
+pub(super) fn ask<T>(run: &Run, step: &str, job: &Job, used: &mut Vec<Used>, task: &str, data: &str, schema: Value, check: impl Fn(Value) -> Result<T>) -> Result<T> {
     let notes = run.notes(step)?;
     let mut user = format!("{task}\n\n");
     if !notes.is_empty() { user += &format!("Kullanıcının ek isteği:\n{notes}\n\n"); }
@@ -63,7 +65,7 @@ fn ask<T>(run: &Run, step: &str, job: &Job, used: &mut Vec<Used>, task: &str, da
     ai::ask(&Ask { step, run: Some(run.id), access: Some(&run.config.access), connection: run.config.step(step).connection, job }, &prompt, used, check)
 }
 
-fn object(fields: Value) -> Value {
+pub(super) fn object(fields: Value) -> Value {
     let names: Vec<&String> = fields.as_object().unwrap().keys().collect();
     json!({"type": "object", "additionalProperties": false, "required": names, "properties": fields})
 }
@@ -314,6 +316,7 @@ fn visual(run: &Run, job: &Job, used: &mut Vec<Used>) -> Result<Outcome> {
         "kitaplik" => Ok(Outcome::Look(json!({"library": true, "project_id": id}), "Sahnelere düzenleyicide kendi görüntülerinizi seçin, sonra onaylayın.".into())),
         "stok" | "karisik" => footage(run, id, job, used),
         "animasyon" => super::animate::make(run, id, job, used),
+        "blender" => super::blender::make(run, id, job, used),
         _ => Ok(Outcome::Done(json!({"kind": "sade"}))),
     }
 }

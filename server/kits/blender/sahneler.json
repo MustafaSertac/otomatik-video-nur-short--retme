@@ -1,0 +1,14 @@
+[
+  {"slug": "dunya", "ad": "Dünya", "ozet": "Uzayda ağır ağır dönen yerküre", "uygun": "yeryüzü, kâinat, dünya hayatı, insanlık, düzen", "renk": "gece"},
+  {"slug": "gezegenler", "ad": "Gezegenler", "ozet": "Güneşin çevresinde dönen gezegenler", "uygun": "nizam, ölçü, hesap, güneş, hareket, itaat", "renk": "gece"},
+  {"slug": "galaksi", "ad": "Galaksi", "ozet": "Yıldızlardan oluşan dönen sarmal", "uygun": "semâvât, yıldızlar, sonsuzluk, büyüklük, azamet", "renk": "gece"},
+  {"slug": "deniz", "ad": "Deniz", "ozet": "Işığın dalgalara vurduğu açık deniz", "uygun": "deniz, yolculuk, genişlik, sükûnet, tevekkül, ömür", "renk": "safak"},
+  {"slug": "daglar", "ad": "Dağlar", "ozet": "Karlı dağların arasındaki yeşil vadi ve yükselen güneş", "uygun": "dağ, sabah, yol, ümit, yükselmek, sebat", "renk": "safak"},
+  {"slug": "tohum", "ad": "Filizlenen tohum", "ozet": "Topraktan çıkıp yaprak açan filiz", "uygun": "tohum, toprak, diriliş, bahar, sabır, büyüme, başlangıç", "renk": "gunduz"},
+  {"slug": "agac", "ad": "Ağaç", "ozet": "Tepede tek başına, yaprakları rüzgârda oynayan ağaç", "uygun": "ağaç, meyve, yaprak, rızık, kök, nimet, gölge", "renk": "aksam"},
+  {"slug": "yagmur", "ad": "Yağmur", "ozet": "Durgun suya düşen damlalar ve yayılan halkalar", "uygun": "yağmur, su, rahmet, bereket, küçük şeylerin etkisi", "renk": "gunduz"},
+  {"slug": "kemerler", "ad": "Kemerli geçit", "ozet": "Taş kemerlerin arasından ışığa doğru ilerleyiş", "uygun": "kapı, yol, ahiret, ümit, çıkış, hakikate yürüyüş", "renk": "safak"},
+  {"slug": "kandil", "ad": "Kandil", "ozet": "Karanlıkta yanan ve hafifçe sallanan cam kandil", "uygun": "nur, iman, ışık, karanlık, gece, kalp, hidayet", "renk": "gece"},
+  {"slug": "kitap", "ad": "Açık kitap", "ozet": "Sayfası dönen, üzerinden ışık zerreleri yükselen yazısız kitap", "uygun": "ilim, okumak, kitap, ders, hikmet, kâinat kitabı", "renk": "gece"},
+  {"slug": "kumsaati", "ad": "Kum saati", "ozet": "Kumu akan ahşap kum saati", "uygun": "zaman, ömür, ecel, gençlik, fırsat, dakikalar", "renk": "aksam"}
+]

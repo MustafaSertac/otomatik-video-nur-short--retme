@@ -6,7 +6,7 @@ _Son güncelleme: 2026-12-27_
 
 Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor, video çıkıyor. Kullanım: [docs/studyo.md](../docs/studyo.md), [docs/akislar.md](../docs/akislar.md).
 
-Son eklenen: **Videolarım** listesinde küçük resimler (`render::thumb`, `/api/outputs/{dosya}/thumb`).
+Son eklenen: 3B sahneler (`blender.rs`, `server/kits/blender/`). Ondan önce: **Videolarım** listesinde küçük resimler (`render::thumb`, `/api/outputs/{dosya}/thumb`).
 
 ## Kararlar
 
@@ -16,13 +16,15 @@ Son eklenen: **Videolarım** listesinde küçük resimler (`render::thumb`, `/ap
 - Doğa videoları otomatik iner, ama önce kullanıcı izni gerekir ve ne yapıldığı ekranda anlaşılır biçimde yazar (kullanıcı isteği). Pixabay otomatik arama için kullanıcının ücretsiz anahtarını ister.
 - Whisper kullanılmıyor. Ses ve zamanlı metin kaynağı Hugging Face'teki `risaleinur` hesabı.
 - Sohbet metni depoya girmez, kaynağından iner. Sesler gerektikçe veya toplu iner. Projeler `seed/projeler/` klasörüne kullanıcı isterse yazılır.
-- PostgreSQL 19.0, MinIO ve Redis; sürümler sabit. Elasticsearch gereksiz bulundu. Blender yok.
+- PostgreSQL 19.0, MinIO ve Redis; sürümler sabit. Elasticsearch gereksiz bulundu.
+- 3B sahneler (kullanıcı kararı, 2026-12-27): hazır Blender klipleri varsayılan; Blender Ayarlar'dan isteğe bağlı kurulur, kullanıma göre "önerilir / önerilmez" yazılır.
 - Sohbetlerin 48 kHz sürümü alınır.
 - Git geçmişi kullanıcı isteğiyle sıfırlandı. Uzak depo: `MustafaSertac/otomatik-video-nur-short--retme` (herkese açık, `main`); kullanıcı isteyince push yapılır.
 
 ## Sıradaki adım
 
 - Yeni insan hareketiyle bir Çöp Adam ve bir kütüphane filmi üretip izle (yalnız eski film kodlarıyla denendi, yapay zekâ çağrılmadı).
+- 3B sahnelerle gerçek yapay zekânın seçtiği bir video üretip izle.
 - Kullanıcı Ayarlar'a Wikimedia iletişim adresini yazınca indirmeyi bu kimlikle yeniden dene (yeni kimlikle henüz denenmedi).
 - Yerel Ollama modeliyle akışı bir kez dene.
 - Pexels ve Pixabay kaynaklarını anahtar girilince dene.

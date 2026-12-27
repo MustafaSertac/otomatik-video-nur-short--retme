@@ -16,7 +16,7 @@ use tower_http::services::ServeFile;
 
 use crate::error::{Error, Result};
 use crate::modules::archive::{self, Scope};
-use crate::modules::{ai, books, flows, hub, jobs, projects, render, seed, settings, share, stock, styles};
+use crate::modules::{ai, blender, books, flows, hub, jobs, projects, render, seed, settings, share, stock, styles};
 use crate::{config, db, ffmpeg, invalid, media, missing};
 
 impl IntoResponse for Error {
@@ -237,6 +237,10 @@ fn flow_routes() -> Router {
         .route("/api/styles/install", post(async || with(StatusCode::ACCEPTED, || jobs::add("stil-kurulum", json!({}), None)).await))
         .route("/api/styles/{slug}/poster", get(async |Path(slug): Path<String>, request: Request| send(run(move || styles::poster(&slug)).await?, false, request).await))
         .route("/api/runs/{id}/frames", get(async |Path(id): Path<i64>, request: Request| send(crate::modules::animate::folder(id).join("kareler.png"), false, request).await))
+        .route("/api/runs/{id}/frames3d", get(async |Path(id): Path<i64>, request: Request| send(blender::frames(id), false, request).await))
+        .route("/api/blender", get(async || reply(blender::view).await).delete(async || reply(|| { blender::uninstall()?; blender::view() }).await))
+        .route("/api/blender/install", post(async || accepted(|| jobs::add("blender-kurulum", json!({}), None)).await))
+        .route("/api/blender/{slug}/clip", get(async |Path(slug): Path<String>, request: Request| send(run(move || blender::clip(&slug)).await?, false, request).await))
         .route("/api/settings", get(async || reply(settings_view).await).put(async |Body(a): Body<ai::Access>| reply(move || { ai::set_access(&a)?; settings_view() }).await))
         .route("/api/settings/downloads", post(async |Body(a): Body<Allow>| reply(move || { stock::allow(a.auto)?; settings_view() }).await))
         .route("/api/settings/key", post(async |Body(k): Body<Key>| reply(move || { settings::set_key(&k.name, &k.value)?; settings_view() }).await))
@@ -297,6 +301,7 @@ pub fn handlers() {
     jobs::handler("ses-toplu", "toplu", |j| hub::download(&hub::pending(j.payload["source"].as_str(), j.payload["book"].as_str())?, j));
     jobs::handler("sohbet-metni", "genel", hub::index_talks);
     jobs::handler("stil-kurulum", "genel", styles::install);
+    jobs::handler("blender-kurulum", "genel", blender::install);
     jobs::handler("akis", "zeka", flows::work);
     jobs::handler("akis-goruntu", "cizim", flows::work);
     jobs::handler("akis-video", "video", flows::work);

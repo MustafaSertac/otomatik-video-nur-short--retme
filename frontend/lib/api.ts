@@ -37,7 +37,7 @@ export type StockItem = {
 export type Provider = { id: string; name: string; ready: boolean; env: string | null; home: string };
 export type StepName = "konu" | "kesit" | "kaynak" | "senaryo" | "kontrol" | "goruntu" | "uretim" | "teslim";
 export type StepConfig = { gate: boolean; note: string; connection: number | null };
-export type VisualConfig = { kind: "sor" | "sade" | "stok" | "karisik" | "kitaplik" | "animasyon"; style: string; list: string[] };
+export type VisualConfig = { kind: "sor" | "sade" | "stok" | "karisik" | "kitaplik" | "animasyon" | "blender"; style: string; list: string[] };
 export type FlowConfig = { steps: Partial<Record<StepName, StepConfig>>; visual: VisualConfig; access: string; source: string; target: number; stop_after: string };
 export type Flow = { id: number; name: string; builtin: string | null; config: FlowConfig };
 export type RunStatus = "suruyor" | "onay" | "durdu" | "iptal" | "bitti";
@@ -46,6 +46,12 @@ export type Used = { connection: string; model: string; input: number; output: n
 export type RunStep = { step: StepName; status: string; attempt: number; note: string; output: any; attention: string; used: Used[]; seconds: number | null; updated: string };
 export type Run = { id: number; flow_name: string; topic: string; config: FlowConfig; status: RunStatus; step: StepName; message: string; version: number; project_id: number | null; steps: RunStep[]; job: Job | null; films: RenderResult[] };
 export type Style = { slug: string; no: number; ad: string; asil: string; kategori: string; ozet: string; durum: "hazir" | "veri" | "gorsel"; agir: boolean; onerilen: boolean; films: number; seconds: number | null; poster: boolean };
+export type Fit = "onerilir" | "olur" | "onerilmez";
+export type Blender = {
+  version: string; installed: boolean; own: boolean; installable: boolean; folder: string; download: number; job: Job | null;
+  advice: { level: Fit; text: string }; scenes: { slug: string; ad: string; ozet: string; uygun: string; renk: string; clip: boolean }[];
+};
+export type Shot3d = { first: number; last: number; scene: string | null; name: string; color: string; why: string; seconds: number };
 export type Styles = { installed: boolean; folder: string; styles: Style[] };
 export type Connection = {
   id: number; name: string; method: "cli" | "api" | "yerel"; protocol: string; address: string; model: string;
@@ -58,7 +64,7 @@ export type Sounds = { free: number; folder: string; jobs: Job[]; groups: { sour
 
 export const STEPS: [StepName, string][] = [["konu", "Konu"], ["kesit", "Kesit"], ["kaynak", "Kaynak"], ["senaryo", "Senaryo"], ["kontrol", "İkinci göz"], ["goruntu", "Görüntü"], ["uretim", "Video"], ["teslim", "Teslim"]];
 export const RUN_STATUS: Record<RunStatus, string> = { suruyor: "Sürüyor", onay: "Sizi bekliyor", durdu: "Durdu", iptal: "İptal edildi", bitti: "Bitti" };
-export const VISUALS: [VisualConfig["kind"], string][] = [["animasyon", "Animasyon"], ["stok", "Doğa videoları (otomatik indirilir)"], ["sade", "Sade zemin"], ["karisik", "Doğa videosu, bulunamazsa sade zemin"], ["kitaplik", "Kendi kitaplığım"], ["sor", "Her seferinde sor"]];
+export const VISUALS: [VisualConfig["kind"], string][] = [["animasyon", "Animasyon"], ["blender", "3B sahneler"], ["stok", "Doğa videoları (otomatik indirilir)"], ["sade", "Sade zemin"], ["karisik", "Doğa videosu, bulunamazsa sade zemin"], ["kitaplik", "Kendi kitaplığım"], ["sor", "Her seferinde sor"]];
 
 export type Status = { recordings: number; ready: number; seconds: number; segments: number; encoder: string; providers: Provider[]; data: string };
 

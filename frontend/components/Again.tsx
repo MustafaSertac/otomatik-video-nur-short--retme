@@ -26,7 +26,7 @@ export function Again({ runId, mode, onStart, onClose }: { runId: number; mode: 
 
   const ready = (step: StepName) => run.steps.some((s) => s.step === step);
   const now = currentLook(run), look = visual ?? now;
-  const changed = look.kind !== now.kind || (look.kind === "animasyon" && look.style !== now.style);
+  const changed = look.kind !== now.kind || (["animasyon", "blender"].includes(look.kind) && look.style !== now.style);
   // Çizilmeyen görüntü notla düzeltilemez, yalnız değiştirilebilir.
   const plain = (kind: VisualConfig["kind"]) => ["sade", "kitaplik"].includes(kind);
   const parts = PARTS.filter(([key]) => ready(key));

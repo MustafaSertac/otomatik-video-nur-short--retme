@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { BlenderPanel } from "@/components/BlenderPanel";
 import { SoundsPanel } from "@/components/SoundsPanel";
 import { api, message, number, type Access, type Connection, type Settings, type Used } from "@/lib/api";
 
@@ -118,6 +119,7 @@ export default function SettingsPage() {
         </ol></details></section>
       <section><h2>Stok video anahtarları</h2><p className="muted">İsteğe bağlıdır. Bu ücretsiz anahtarlar daha çok ve daha iyi video bulunmasını sağlar. Sitedeki hesabınızdan alınır.</p>
         {data.stock.filter((p) => p.env && p.id !== "commons").map((p) => <div key={p.id} className="link"><h3>{p.name} <a className="small" href={p.home} target="_blank" rel="noreferrer">Sitesi</a></h3><Key name={p.env!} set={p.ready} label="Anahtar" onSaved={setData} /></div>)}</section>
+      <section id="blender"><h2>3B sahneler ve Blender</h2><BlenderPanel /></section>
       <section id="sesler"><h2>Sesler</h2><SoundsPanel /></section>
     </div>
   );

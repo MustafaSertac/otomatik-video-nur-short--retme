@@ -117,7 +117,7 @@ fn flows_end_to_end() {
     let f = Flow { api: &api, order };
 
     #[allow(clippy::type_complexity)]
-    let parts: [(&str, fn(&Flow, &str)); 11] = [("yarı otomatik", gated), ("stil değiştirme", restyle), ("indirme izni", permission), ("uydurma kesit", invented), ("sınır ve sürdürme", limit), ("iptal", cancelled), ("ikinci göz", second_eye),
+    let parts: [(&str, fn(&Flow, &str)); 12] = [("yarı otomatik", gated), ("stil değiştirme", restyle), ("3B sahneler", solid), ("indirme izni", permission), ("uydurma kesit", invented), ("sınır ve sürdürme", limit), ("iptal", cancelled), ("ikinci göz", second_eye),
         ("kapanış", restart), ("yöntemler", methods), ("anahtar", secrets), ("liste ve depo", sharing)];
     for (name, part) in parts {
         let began = Instant::now();
@@ -226,6 +226,35 @@ export const openDemo = async dir => {
     assert_eq!(films["n"], 4, "her sürüm kendi filmini kullanmalı");
     f.clear(&r);
     std::fs::remove_dir_all(&library).unwrap();
+}
+
+/// Hazır klipler Blender olmadan çalışır; uygun sahne azsa tam otomatik akış da durup sorar; Blender yokken özel çizim başlamaz.
+fn solid(f: &Flow, _: &str) {
+    let clips = studio::config::ROOT.join("server/kits/blender/klipler");
+    std::fs::create_dir_all(&clips).unwrap();
+    for (name, color) in [("tohum", "green"), ("yagmur", "blue"), ("deniz", "navy"), ("agac", "olive")] { make(&["-f", "lavfi", "-i", &format!("color=c={color}:s=270x480:r=30:d=12"), "-pix_fmt", "yuv420p"], &clips.join(format!("{name}.mp4"))); }
+    let mut wish = config(&[], "");
+    wish["visual"] = json!({"kind": "blender", "style": "ozel"});
+    let (s, e) = f.api.call("POST", "/api/runs", Some(json!({"flow_id": 2, "topics": "Tohum", "config": wish})));
+    assert!(s.is_client_error() && e["detail"].as_str().unwrap().contains("Blender kurulu değil"), "{e}");
+    wish["visual"]["style"] = json!("olmayan");
+    assert!(f.api.call("POST", "/api/runs", Some(json!({"flow_id": 2, "topics": "Tohum", "config": wish}))).0.is_client_error());
+    wish["visual"]["style"] = json!("");
+    let r = f.wait(f.start("Tohum", wish.clone())[0]);
+    assert_eq!((r["status"].as_str(), &step(&r, "goruntu")["output"]["fit"]), (Some("bitti"), &json!("onerilir")), "{r}");
+    let used = |r: &Value| f.api.get(&format!("/api/projects/{}", r["project_id"]))["plan"]["scenes"].as_array().unwrap().iter().map(|s| s["asset_id"].as_i64()).collect::<Vec<_>>();
+    let scenes = used(&r);
+    assert!(scenes.iter().all(Option::is_some) && scenes[0] != scenes[1] && scenes[0] == scenes[2], "aynı klip bir kez eklenmeli: {scenes:?}");
+    f.clear(&r);
+    f.next(&["", "", "", "", "uymaz"]);
+    let r = f.wait(f.start("Tohum", wish)[0]);
+    assert_eq!((r["status"].as_str(), r["step"].as_str(), &step(&r, "goruntu")["output"]["fit"]), (Some("onay"), Some("goruntu"), &json!("onerilmez")), "{r}");
+    let r = f.act(&r, "/steps/goruntu/approve", json!({}));
+    assert_eq!((r["status"].as_str(), used(&r)[0], used(&r).last().unwrap().is_some()), (Some("bitti"), None, true), "{r}");
+    f.clear(&r);
+    let view = f.api.get("/api/blender");
+    assert_eq!((&view["installed"], view["scenes"].as_array().unwrap().len()), (&json!(false), 12));
+    assert!(f.api.call("GET", "/api/blender/..%2f..%2fkomut/clip", None).0.is_client_error());
 }
 
 /// Doğa videoları izin verilmeden inmez; işareti kaldırılan inmez; izin kalıcı olunca sorulmaz.

@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { BlenderInstaller } from "@/components/BlenderPanel";
 import { Progress } from "@/components/Progress";
-import { api, message, VISUALS, watch, type Job, type Run, type Styles, type VisualConfig } from "@/lib/api";
+import { api, message, VISUALS, watch, type Blender, type Job, type Run, type Styles, type VisualConfig } from "@/lib/api";
 
 const TIME: Partial<Record<VisualConfig["kind"], string>> = {
   sade: "Yaklaşık 2 dakika sürer.", stok: "Söze uygun gerçek görüntüler (su, orman, gökyüzü, yağmur) aranır. İndirmeden önce size sorulur; Ayarlar sayfasında otomatik indirmeye izin verebilirsiniz.", karisik: "Yaklaşık 3 dakika sürer. Seçilen görüntüler bilgisayarınıza indirilir.",
@@ -38,6 +39,10 @@ export function VisualField({ value, onChange, ask = true }: { value: VisualConf
   const animation = value.kind === "animasyon";
   const load = useCallback(() => { api<Styles>("/styles").then(setStyles, () => undefined); }, []);
   useEffect(() => { if (animation && !styles) load(); }, [animation, styles, load]);
+  const [blender, setBlender] = useState<Blender | null>(null);
+  const solid = value.kind === "blender";
+  const loadBlender = useCallback(() => { api<Blender>("/blender").then(setBlender, () => undefined); }, []);
+  useEffect(() => { if (solid && !blender) loadBlender(); }, [solid, blender, loadBlender]);
   const usable = styles?.styles.filter((s) => s.durum !== "gorsel") ?? [];
   const groups = [...new Set(usable.map((s) => s.kategori))];
   const chosen = usable.find((s) => s.slug === value.style);
@@ -45,11 +50,23 @@ export function VisualField({ value, onChange, ask = true }: { value: VisualConf
   return (
     <>
       <label>Görüntü
-        <select value={value.kind} onChange={(e) => { const kind = e.target.value as VisualConfig["kind"]; onChange({ kind, style: kind === "animasyon" ? value.style || "cop-adam" : value.style, list: value.list }); }}>
+        <select value={value.kind} onChange={(e) => { const kind = e.target.value as VisualConfig["kind"]; onChange({ kind, style: kind === "animasyon" ? (solid ? "" : value.style) || "cop-adam" : "", list: kind === "animasyon" ? value.list : [] }); }}>
           {VISUALS.filter(([k]) => ask || k !== "sor").map(([k, label]) => <option key={k} value={k}>{label}</option>)}
         </select>
       </label>
       {TIME[value.kind] && <p className="small muted">{TIME[value.kind]}</p>}
+      {solid && (
+        <>
+          <label>3B görüntü
+            <select value={value.style} onChange={(e) => onChange({ ...value, style: e.target.value })}>
+              <option value="">Hazır klipler (kurulum istemez)</option>
+              <option value="ozel">Blender ile bu videoya özel çiz</option>
+            </select>
+          </label>
+          <p className="small muted">{value.style ? "Sahneler videonun süresine ve havasına göre çizilir." : "Yaklaşık 3 dakika sürer."} Kâinat, tabiat, zaman ve ışık konularında önerilir; insan ve olay anlatımında önerilmez. <Link href="/ayarlar#blender">Ayrıntı</Link></p>
+          {value.style === "ozel" && blender && <div className="panel"><BlenderInstaller data={blender} onChange={loadBlender} /></div>}
+        </>
+      )}
       {animation && (
         <label>Animasyon stili
           <select value={mode} onChange={(e) => onChange(e.target.value === "liste" ? { ...value, style: "", list: ["cop-adam"] } : { ...value, style: e.target.value, list: [] })}>

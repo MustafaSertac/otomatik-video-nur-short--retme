@@ -52,12 +52,16 @@ Stüdyo'nun Ayarlar ekranından (`frontend/app/ayarlar`) ayrıdır; ikisi veri p
 | `flows`, `steps` | Akış durumu ve 8 adım: konu, kesit, kaynak, senaryo, kontrol, görüntü, üretim, teslim. İstemler `server/prompts/` |
 | `align` | Altyazı bölmelerini sesteki duraklamalarla eşler |
 | `styles`, `animate` | 99 stil + Çöp Adam (`server/kits/`), film kodu üretme, denetleme, çizme |
+| `blender` | 3B sahneler: hazır klipler, isteğe bağlı Blender kurulumu, ölçüm, çizim (`server/kits/blender/`) |
 | `projects`, `share` | Sahne planı, sürüm çakışması, SRT; projeyi `seed/projeler/` klasörüne yazma ve alma |
 | `stock`, `render`, `jobs` | Stok ve lisans kaydı; MP4; iş kuyruğu (şeritler: genel, video, ses, toplu, zeka, cizim) |
 
 - **Yapay zekâ seçer, kod doğrular.** Yalnız verilen numaralardan seçer; saniye, alıntı, kaynak veya lisans yazamaz. Altyazı özgün sözle kelimesi kelimesine aynıdır.
 - Yapay zekânın aracı yoktur: dosya, komut ve internet kapalı. Film kodunu yapılandırılmış yanıt olarak döndürür, dosyayı stüdyo yazar. (Plandaki dosya araçlarından bilerek vazgeçildi.)
 - İnsan hareketi `server/kits/hareket.js` ile hesaplanır, bütün stiller kullanabilir. Çöp Adam seti her çekimi önce görünmez tuvalde oynatıp kişilerin yolundan adımları planlar; film kodu bacak oynatmaz. `denetle.mjs` ayrıca `hareket.png` (art arda kareler) üretir.
+- 3B sahnelerde yapay zekâ Blender kodu yazmaz; `sahneler.json` listesinden sahne ve renk seçer, kod süreyi ve tekrarı denetler. `Visual.kind="blender"`, `style` boşsa hazır klip, `"ozel"` ise kurulu Blender. Uygun sahne payı yüzde 40'ın altındaysa her modda durur ("önerilmez").
+- Blender sürümü ve SHA-256 özeti `blender.rs` içinde sabittir; `araclar/blender` klasörüne açılır, kaldırma yalnız oraya dokunur. Öneri etiketi önce ekran kartına, kurulumdan sonra ölçülen kare süresine bakar.
+- `sahneler.py` değişirse özel çizimlerin önbelleği kendiliğinden geçersiz olur, hazır klipler ise elle yeniden çizilir. EEVEE'de gölge en pahalı hesaptır: `GOLGELI` ve `GOLGESIZ_AD` listeleri bu yüzden var.
 - Film düzeltmeleri `[{eski, yeni}]` parçaları olarak istenir, dosya yeniden yazdırılmaz; en çok 4 tur.
 - Tam otomatikte de durulan yerler: kaynak uyuşmazlığı, ikinci gözün itirazı, bozuk çıktı, sınır.
 - Biten adımlar kalıcıdır; bir adım yenilenirse sonrakiler geçersiz olur. Yeniden açılışta **Sürdür**.

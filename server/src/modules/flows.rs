@@ -24,12 +24,12 @@ pub struct Step {
     pub connection: Option<i64>,
 }
 
-/// kind: sor, sade, stok, karisik, kitaplik, animasyon
+/// kind: sor, sade, stok, karisik, kitaplik, animasyon, blender
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Visual {
     pub kind: String,
-    /// Animasyon stili; boşsa yapay zekâ üç stil önerir.
+    /// Animasyon stili; boşsa yapay zekâ üç stil önerir. blender türünde boş: hazır klipler, "ozel": kurulu Blender.
     pub style: String,
     /// Sırayla kullanılacak kısa liste.
     pub list: Vec<String>,
@@ -60,8 +60,9 @@ impl Config {
         if self.steps.values().any(|s| s.note.chars().count() > 2000) { return Err(invalid!("Ek talimat en çok 2000 harf olabilir.")); }
         if !["", "cli", "api", "coklu", "yerel"].contains(&self.access.as_str()) { return Err(invalid!("Erişim yöntemi geçersiz.")); }
         if !["", "sohbet", "kitap"].contains(&self.source.as_str()) { return Err(invalid!("Kaynak seçimi geçersiz.")); }
-        if !["sor", "sade", "stok", "karisik", "kitaplik", "animasyon"].contains(&self.visual.kind.as_str()) { return Err(invalid!("Görüntü tercihi geçersiz.")); }
+        if !["sor", "sade", "stok", "karisik", "kitaplik", "animasyon", "blender"].contains(&self.visual.kind.as_str()) { return Err(invalid!("Görüntü tercihi geçersiz.")); }
         if !(15.0..=120.0).contains(&self.target) { return Err(invalid!("Hedef süre 15 ile 120 saniye arasında olmalı.")); }
+        if self.visual.kind == "blender" { return if ["", super::blender::OWN].contains(&self.visual.style.as_str()) { Ok(()) } else { Err(invalid!("3B sahne seçimi geçersiz.")) }; }
         for style in self.visual.list.iter().chain(Some(&self.visual.style).filter(|s| !s.is_empty())) { super::styles::known(style)?; }
         Ok(())
     }
@@ -149,7 +150,7 @@ pub fn start(flow_id: i64, topics: &str, change: Option<Config>) -> Result<Vec<V
     for (n, topic) in list.iter().enumerate() {
         let mut own = config.clone();
         // Kısa liste varsa stiller konulara sırayla dağıtılır.
-        if own.visual.style.is_empty() && !own.visual.list.is_empty() { own.visual.style = own.visual.list[n % own.visual.list.len()].clone(); }
+        if own.visual.kind == "animasyon" && own.visual.style.is_empty() && !own.visual.list.is_empty() { own.visual.style = own.visual.list[n % own.visual.list.len()].clone(); }
         let id: i64 = db::conn()?.query_one("INSERT INTO runs(flow_name,topic,config,status,step) VALUES($1,$2,$3,'suruyor','konu') RETURNING id",
             &[&flow["name"].as_str().unwrap_or(""), &topic, &serde_json::to_string(&own)?])?.get(0);
         enqueue(id, "konu", "")?;
@@ -167,7 +168,7 @@ fn enqueue(id: i64, step: &str, note: &str) -> Result<()> {
         Ok(tx.query_one("INSERT INTO run_steps(run_id,step,status,note) VALUES($1,$2,'suruyor',$3)
             ON CONFLICT(run_id,step) DO UPDATE SET status='suruyor',note=excluded.note,attention='',attempt=run_steps.attempt+1,updated=now() RETURNING attempt", &[&id, &step, &note])?.get(0))
     })?;
-    let kind = match step { "uretim" => "akis-video", "goruntu" if run(id)?.config.visual.kind == "animasyon" => "akis-goruntu", _ => "akis" };
+    let kind = match step { "uretim" => "akis-video", "goruntu" if { let v = run(id)?.config.visual; v.kind == "animasyon" || (v.kind == "blender" && v.style == super::blender::OWN) } => "akis-goruntu", _ => "akis" };
     let version: i32 = db::conn()?.query_one("UPDATE runs SET status='suruyor',step=$2,message='',version=version+1,updated=now() WHERE id=$1 RETURNING version", &[&id, &step])?.get(0);
     let job = jobs::add(kind, json!({"run": id, "step": step, "attempt": attempt, "version": version}), if step == "uretim" { run(id)?.project_id } else { None })?;
     db::execute("UPDATE runs SET job_id=$1 WHERE id=$2 AND version=$3", &[&job["id"].as_i64(), &id, &version])?;

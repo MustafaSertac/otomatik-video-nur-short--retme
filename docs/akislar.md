@@ -19,7 +19,7 @@
 3. **Kaynak:** kitap okumasında metin basılı sayfayla karşılaştırılır. Eşleşmeyen cümle varsa durulur. Sohbet sözü kitaba mal edilmez.
 4. **Senaryo:** başlık, altyazı bölmeleri ve sahne fikirleri. Altyazı özgün sözdür, yapay zekâ onu değiştiremez.
 5. **İkinci göz:** başlık ve sahneler söze uygun mu? İtiraz varsa bir kez düzeltilir, sürerse durulur.
-6. **Görüntü:** animasyon, doğa videoları, kendi görüntüleriniz veya sade zemin.
+6. **Görüntü:** animasyon, 3B sahneler, doğa videoları, kendi görüntüleriniz veya sade zemin.
 7. **Video** ve 8. **Teslim:** süre, ses düzeyi ve altyazı denetlenir. MP4, SRT ve hazır açıklama metni indirilir.
 
 ## Doğa videoları
@@ -68,6 +68,21 @@ Biten videonun yanında ve **Videolarım** listesinde iki düğme vardır:
 - Kütüphane kodu MIT, kural kitapları ticari olmayan lisanslıdır; yaptığınız filmler sizindir.
 
 Ölçülen örnekler (GTX 1650, Claude Pro): 45 ve 49 saniyelik iki çöp adam filmi, onay beklemeleri dışında yaklaşık 8–9 dakikada hazır oldu; film başına 3–5 yapay zekâ çağrısıyla yaklaşık 80–120 bin belirteç kullanıldı. Kütüphaneden Su Mürekkebi stiliyle 61 saniyelik film, onay beklemesi dışında 14 dakika ve 168 bin belirteç tuttu.
+
+## 3B sahneler
+
+Görüntü olarak **3B sahneler** seçilirse yapay zekâ her söze 12 hazır sahneden uyanı seçer: dünya, gezegenler, galaksi, deniz, dağlar, filizlenen tohum, ağaç, yağmur, kemerli geçit, kandil, kitap ve kum saati. Uygun sahne yoksa orada sade zemin kullanılır. Sahnelerde insan ve yazı bulunmaz.
+
+| Seçenek | Kurulum | Ne zaman? |
+| --- | --- | --- |
+| Hazır klipler | Gerekmez | Çoğu video için. Klip hemen yerleşir, rengi sabittir |
+| Blender ile özel çizim | **Ayarlar → 3B sahneler ve Blender** | Sahnenin rengi ve hareketi o videoya göre olsun istenirse |
+
+- **Bilgisayara göre öneri:** kurulumdan önce ekran kartına ve boş alana bakılır. Kurulumdan sonra gerçek çizim süresi ölçülür: 45 saniyelik video 20 dakikaya kadarsa "önerilir", bir saati geçerse "önerilmez" yazar.
+- **Konuya göre öneri:** kâinat, tabiat, zaman ve ışık benzetmelerinde önerilir; insan, olay ve soyut açıklamada önerilmez. Videonun yüzde 40'ından azına uygun sahne bulunursa tam otomatik akış da durup sorar.
+- Blender resmî siteden iner (406 MB), özeti doğrulanır ve yalnız stüdyonun klasörüne açılır (yaklaşık 1 GB). Aynı yerden kaldırılır; videolar ve klipler kalır.
+- Yapay zekâ Blender kodu yazmaz, yalnız hazır listeden sahne ve renk seçer.
+- Yarıda kalan çizim **Sürdür** ile kaldığı kareden devam eder.
 
 ## Projeyi depoya kaydetme
 

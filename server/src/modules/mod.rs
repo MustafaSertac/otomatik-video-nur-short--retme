@@ -2,6 +2,7 @@ pub mod ai;
 pub mod align;
 pub mod animate;
 pub mod archive;
+pub mod blender;
 pub mod books;
 pub mod flows;
 pub mod hub;

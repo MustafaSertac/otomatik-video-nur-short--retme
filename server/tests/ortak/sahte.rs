@@ -22,6 +22,11 @@ pub fn answer(user: &str, schema: &Value, mode: &str) -> Value {
         json!({"adaylar": [{"ilk": first, "son": first + last.min(3), "baslik": "Tohumun sabrı", "gerekce": "Tek bir fikri anlatıyor."}]})
     } else if has("cekimler") {
         let n = user.matches("| FİKİR:").count();
+        if user.contains("3B sahneler:") {
+            // "uymaz" kipinde yalnız son sahneye uygun 3B sahne bulunur.
+            return if mode == "uymaz" { json!({"cekimler": [{"ilk": 1, "son": n - 1, "sahne": "yok", "renk": "", "neden": "Olay anlatımı."}, {"ilk": n, "son": n, "sahne": "tohum", "renk": "gunduz", "neden": "Tohum."}]}) }
+                else { json!({"cekimler": (1..=n).map(|i| json!({"ilk": i, "son": i, "sahne": (["tohum", "yagmur", "tohum", "yagmur", "deniz", "agac", "deniz", "agac"][i - 1]), "renk": "gunduz", "neden": "Toprak ve su."})).collect::<Vec<_>>()}) };
+        }
         json!({"cekimler": [{"ilk": 1, "son": 1, "aramalar": ["rain"]}, {"ilk": 2, "son": n, "aramalar": ["rain"]}]})
     } else if has("secimler") {
         json!({"secimler": [{"cekim": 1, "secim": 1}, {"cekim": 2, "secim": 2}]})

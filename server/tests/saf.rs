@@ -1,7 +1,7 @@
 //! Servis gerektirmeyen testler.
 use studio::modules::projects::{self, Fit, Kind, Plan, Scene, split_text};
 use studio::modules::transcripts::parse;
-use studio::modules::{hub, render, seed, stock};
+use studio::modules::{blender, hub, render, seed, stock};
 use studio::{launcher, text};
 
 const LONG: &str = "Allah'ın rahmeti yağmur gibi toprağa indi, tohum sabırla bekledi ve sonunda ışığa doğru yavaşça uzandı.";
@@ -174,4 +174,49 @@ fn walking_feet_stay_planted() {
     let root = if root.is_dir() { root } else { env!("CARGO_MANIFEST_DIR").into() };
     let out = std::process::Command::new("node").arg(root.join("tests/hareket.mjs")).arg(root.join("kits/hareket.js")).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+}
+
+#[test]
+fn blender_advice() {
+    let level = |gpu: &str, frame, free, installed| blender::advice(gpu, frame, free, installed).0;
+    let room = 50 << 30;
+    assert_eq!(level("NVIDIA GeForce GTX 1650; Intel(R) UHD Graphics", None, room, false), "onerilir");
+    assert_eq!(level("Intel(R) UHD Graphics", None, room, false), "onerilmez");
+    assert_eq!(level("", None, room, false), "olur");
+    assert_eq!(level("NVIDIA GeForce RTX 4070", None, 1 << 30, false), "onerilmez", "disk dolu");
+    // Ölçüm ekran kartı adından önce gelir.
+    assert_eq!((level("NVIDIA", Some(5.0), room, true), level("Intel", Some(0.5), room, true), level("", Some(1.5), room, true)), ("onerilmez", "onerilir", "olur"));
+}
+
+#[test]
+fn blender_shots() {
+    use serde_json::{Value, json};
+    let ends = [5.0, 9.0, 14.0, 20.0];
+    let shot = |a: i32, b: i32, s: &str| json!({"ilk": a, "son": b, "sahne": s, "renk": "gece", "neden": "x"});
+    let check = |list: Vec<Value>| blender::check(&json!({"cekimler": list}), &ends);
+    let good = check(vec![shot(1, 2, "deniz"), shot(3, 3, "yok"), shot(4, 4, "deniz")]).unwrap();
+    assert_eq!((good[0].seconds, good[1].scene.is_none(), blender::fit(&good).0), (9.0, true, "onerilir"));
+    for bad in [vec![shot(1, 2, "deniz")], vec![shot(2, 4, "deniz")], vec![shot(1, 4, "deniz")], vec![shot(1, 2, "import os"), shot(3, 4, "yok")], vec![shot(1, 2, "deniz"), shot(3, 4, "deniz")]] {
+        assert!(check(bad.clone()).is_err(), "{bad:?}");
+    }
+    assert_eq!(blender::fit(&check(vec![shot(1, 3, "yok"), shot(4, 4, "dunya")]).unwrap()).0, "onerilmez");
+}
+
+/// Arşivdeki yol kurulum klasörünün dışına çıkamaz; sürüm klasörü atlanır.
+#[test]
+fn blender_archive() {
+    use std::io::Write;
+    let tmp = tempfile::tempdir().unwrap();
+    let pack = |name: &str| {
+        let path = tmp.path().join("a.zip");
+        let mut z = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
+        z.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+        z.write_all(b"x").unwrap();
+        z.finish().unwrap();
+        path
+    };
+    let (out, job) = (tmp.path().join("kur"), studio::modules::jobs::Job::detached());
+    blender::unpack(&pack("blender-5/lib/a.txt"), &out, &job).unwrap();
+    assert!(out.join("lib/a.txt").is_file());
+    assert!(blender::unpack(&pack("../../kacak.txt"), &out, &job).is_err());
 }

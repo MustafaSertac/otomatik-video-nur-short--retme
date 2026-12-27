@@ -50,7 +50,7 @@ fn build(id: i64) -> Result<(String, Shared, Vec<String>)> {
         if let Some(i) = spot { at = i + mine.len(); }
         let asset = match s.asset_id {
             Some(a) => { let a = super::stock::asset(a)?;
-                if ["upload", "animasyon"].contains(&a.provider.as_str()) { let n = format!("“{}” dosyası depoya konmaz; diğer bilgisayarda eksik görünür.", a.title); if !notes.contains(&n) { notes.push(n); } None } else { Some([a.provider, a.provider_id]) } }
+                if ["upload", "animasyon", "blender"].contains(&a.provider.as_str()) { let n = format!("“{}” dosyası depoya konmaz; diğer bilgisayarda eksik görünür.", a.title); if !notes.contains(&n) { notes.push(n); } None } else { Some([a.provider, a.provider_id]) } }
             None => None,
         };
         scenes.push(Shot { start: s.start_sec, end: s.end_sec, text: (!talk).then(|| s.text.clone()), words: if talk { spot.map(|i| [i, i + mine.len()]) } else { None }, visual: s.visual.clone(), estimated: s.estimated,

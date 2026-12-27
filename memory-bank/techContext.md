@@ -6,6 +6,7 @@
 - Servis sürümleri `docker-compose.yml` içinde imaj özetiyle sabittir; `latest` kullanılmaz. Bağlantı noktaları: PostgreSQL 5434, Redis 6390, MinIO 9100 ve 9101. 5432, 5433 ve 9000 kullanıcının başka projelerinde.
 - PostgreSQL verisi Docker biriminde tutulur; Windows klasörüne bağlamak yavaş ve bozulmaya açıktır. MinIO verisi `MINIO_DATA_DIR` klasöründe.
 - Animasyon stilleri: Lemo-Opuscar `439b98a`, `STYLE_LIBRARY_DIR` klasöründe ayrı kopya. `~/lemo-opuscar` başka bir becerinindir, dokunulmaz.
+- İsteğe bağlı Blender 5.2.6 LTS (GPL): indirme 406 MB, açılınca 916 MB. Kendi kurulumu olan `BLENDER_EXE` yazar.
 - Windows'ta Rust için Visual Studio C++ araçları gerekir.
 - Hedef: OpenBot 0.88.0 aktarım biçimi (`openbot-instance-transfer`, sürüm 1).
 - Metin dosyaları UTF-8 ve LF (`.gitattributes`). `dist/`, `work/` ve `.env*` git dışıdır.
@@ -38,5 +39,7 @@ npm --prefix frontend run typecheck
 - Git Bash `/core/` gibi desenleri Windows yoluna çevirir; `MSYS_NO_PATHCONV=1` kullanın.
 - Paketteki FFmpeg 9.0.2, NVENC için NVIDIA sürücüsü 610+ ister; eskiyse `libx264` kullanılır.
 - Gizli tarayıcı bölmesi ekranı saniyede bir yeniler; önizleme sayacı testte geride görünebilir.
+
+- Blender betik hatasında 0 ile çıkar; `sahneler.py` hatada 3 ile kapanır. İlk karede gölgelendirici derlemesi bir dakikayı bulabilir.
 
 - README'deki indirme bağlantıları GitHub v1.0.0 sürümüne, oynatıcı bağlantısı `hamidiye.site` adresine gider. Depodaki değişiklikler bunlara kendiliğinden yansımaz.

@@ -3,9 +3,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { Again, type Mode } from "@/components/Again";
+import { COLORS, FitBadge } from "@/components/BlenderPanel";
 import { Progress } from "@/components/Progress";
 import { currentLook, VisualField } from "@/components/VisualField";
-import { active, api, clock, message, number, RUN_STATUS, STEPS, type Run, type RunStep, type Scene, type StepName, type VisualConfig } from "@/lib/api";
+import { active, api, clock, message, number, RUN_STATUS, STEPS, type Run, type RunStep, type Scene, type Shot3d, type StepName, type VisualConfig } from "@/lib/api";
 
 /** Onay beklerken kullanıcıya ne yapacağını söyler. */
 const TODO: Record<StepName, string> = {
@@ -103,6 +104,14 @@ function Look({ run, step, pending, choice, setChoice }: Panel) {
       </fieldset>
     );
   }
+  if (o.kind === "blender") return (
+    <>
+      <p><FitBadge fit={o.fit} /> Videonun yüzde {Math.round(o.share * 100)} kadarına uygun 3B sahne bulundu. {o.custom ? "Onaylayınca Blender ile çizilir." : "Hazır klipler kullanılır."}</p>
+      {o.custom && o.share > 0 && <img className="frames" src={`/api/runs/${run.id}/frames3d?v=${encodeURIComponent(step.updated)}`} alt="Seçilen 3B sahnelerin örnek kareleri" />}
+      <ul className="grid wide">{o.shots.map((s: Shot3d) => <li key={s.first} className="card">{!o.custom && s.scene && <video className="clip3d" src={`/api/blender/${s.scene}/clip`} preload="metadata" controls muted playsInline aria-label={s.name} />}
+        <strong>{s.name}</strong><span className="small muted">Sahne {s.first === s.last ? s.first : `${s.first}–${s.last}`}, {Math.round(s.seconds)} saniye{s.scene && `, ${COLORS[s.color] ?? s.color}`}</span><span className="small">{s.why}</span></li>)}</ul>
+    </>
+  );
   if (o.kind === "stok") return (
     <>
       {o.assets.length > 0 && <p className="small">Bu videolar bilgisayarınıza indirildi ve Görseller sayfasına eklendi.</p>}

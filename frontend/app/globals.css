@@ -104,3 +104,5 @@ textarea { resize: vertical; } fieldset { border: 0; margin: 0 0 1rem; padding: 
 .big { min-height: 52px; padding: .6rem 1.75rem; font-size: 1.1rem; } .block { margin-top: 2.5rem; } .todo { font-size: 1.1rem; font-weight: 600; }
 .decide { position: sticky; bottom: 0; padding: .8rem 0; background: var(--bg); border-top: 1px solid var(--line); z-index: 2; }
 @media (max-width: 760px) { .sub { padding: .4rem 1rem; } }
+.fit { display: inline-block; padding: .05rem .55rem; border-radius: 1em; border: 1px solid currentColor; font-size: .8rem; font-weight: 600; white-space: nowrap; } .fit.onerilir { color: var(--accent); } .fit.olur { color: var(--quote); } .fit.onerilmez { color: var(--bad); }
+.clip3d { width: 100%; aspect-ratio: 9/16; object-fit: cover; border-radius: var(--r); background: #0c1c21; } .scroll { overflow-x: auto; }
