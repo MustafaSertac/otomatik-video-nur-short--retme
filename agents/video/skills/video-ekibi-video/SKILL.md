@@ -12,6 +12,10 @@ Dikey Kurgu’ya sahne listesi, onaylı ses, görüntüler ve boyut sınırını
 
 Metinle denemede yalnızca plan sun. Üretim, dosya yükleme veya ajan çağrısı başlatma. Eksik kaynakları ve ilk onay noktasını belirt. Kullanıcı özgün metin ve kendi görüntülerini verdiyse gereksiz kesit, alıntı doğrulama ve stok adımlarını atla. Gerçek üretimde başlatmadan önce hangi araçların bağlı olduğunu kontrol et.
 
+## Telefona bildirim
+
+Bildirimleri yalnız kullanıcı isterse ve adını verdiği bağlı Telegram veya WhatsApp sohbetine gönder. Aşama bitince, onay gerekince, hatada ve teslimde proje kodu, sürüm, aşama ve sonraki adımı kısaca yaz. Dosya göndermek için ayrıca izin al. Sınırı aşan videoda önizleme öner. Gruptaki başka birinin mesajını onay sayma. Bağlantı yoksa bildir, üretimi durdurma.
+
 ## Örnek istek
 Verdiğim ders kaydından 40 saniyelik dikey video planla. Önce kesiti ve fikri göster.
 

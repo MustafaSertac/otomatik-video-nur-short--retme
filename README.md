@@ -52,6 +52,10 @@ Aşağıdaki metni **Video** ajanına gönderin. Kaynak dosyası yüklemeden iş
 
 **Beklenen sonuç** üç sahnelik bir taslak ve eksik malzeme listesi. Örneğin ilk dört saniyede avuç içindeki tohumu, sonraki bölümde saksıyı, son karede filizi görebilirsiniz. [Örnek JSON](examples/shotlist.json) ve [zamanlı altyazı](examples/tohum.srt) ile karşılaştırın.
 
+## Telefondan takip
+
+Aşama bildirimlerini Telegram veya WhatsApp üzerinden alabilir, ajanlara oradan yazabilirsiniz. Bağlantıyı kendi OpenBot’unuzda kurarsınız, ZIP’e dahil değildir. [Telegram ve WhatsApp kurulumu](docs/telefondan-takip.md)
+
 ## Hangi ajana ne göndereceğim?
 
 | Ajan ve talimatı | Sizden gereken | Beklenen teslim |

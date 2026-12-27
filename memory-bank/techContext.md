@@ -21,6 +21,7 @@ python3 tools/animate.py            # assets/ içindeki animasyonu yeniler
 
 ## Bilinen tuzaklar
 
+- Telefondan takip OpenBot'un kendi mesajlaşma özelliğine dayanır (0.88.0'da var). Bağlantı bilgisi ZIP'e konamaz. Düğme adları sürüme göre değişebilir.
 - `tools/animate.py`, `player.html` dosyasını kodlama belirtmeden okuyup yazar; UTF-8 varsayılanı olmayan Windows Python'da Türkçe karakterler bozulabilir. `python -X utf8` ile çalıştırın.
 - `animate.py --preview` çıktıyı sabit `/tmp/ob-detail.png` yoluna yazar; Windows'ta bu klasör olmayabilir.
 - README'deki indirme bağlantıları GitHub v1.0.0 sürümüne, oynatıcı bağlantısı `hamidiye.site` adresine gider. Depodaki değişiklikler bunlara kendiliğinden yansımaz.

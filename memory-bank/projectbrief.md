@@ -6,6 +6,7 @@
 
 - OpenBot aktarım ZIP'i: standart, Codex ve Antigravity sürümleri
 - Ajan talimatları (`agents/`) ve profilleri (`openbot-transfer.json`)
+- Telegram ve WhatsApp ile telefondan takip rehberi (bağlantıyı OpenBot sağlar)
 - Paketleme ve altyazı araçları, örnek proje, Türkçe belgeler
 - İş akışını anlatan 14 bölümlük animasyon ve oynatıcı
 

@@ -17,4 +17,5 @@ Ajanlar birbirine erişemiyorsa kullanıcı devir notunu ve dosyaları elle taş
 - `README.md`: tanıtım, paket seçimi, kurulum
 - `docs/kurulum.md`: model tablosu, sorun giderme
 - `docs/uygulama.md`: ajanlara gönderilecek hazır mesajlar
+- `docs/telefondan-takip.md`: Telegram ve WhatsApp ile takip, bildirim ve güvenlik
 - `docs/entegrasyon.md`: geliştirici komutları ve uyarlama

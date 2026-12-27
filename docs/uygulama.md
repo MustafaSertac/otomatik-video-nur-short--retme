@@ -12,6 +12,8 @@ Aşağıdaki mesajlarda örnek proje kodu **ders-01**. Aynı projede aynı kodu 
 
 Proje kaydını ve sürenin belirlendiği görev notunu Kesit’e gönderin.
 
+Aşamaları telefondan izlemek için [Telegram veya WhatsApp bağlayın](telefondan-takip.md).
+
 ### 2. Kesit
 
 > ders-01 için ekli kayıttan tek başına anlaşılabilen kesintisiz bir bölüm seç. Başını ve sonunu dinle. Özgün kayıttaki zaman aralığını ve kesit içi dökümü ayrı göster. Emin olmadığın sözcükleri işaretle.
