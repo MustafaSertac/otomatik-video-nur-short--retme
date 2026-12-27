@@ -24,3 +24,5 @@ Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor,
 - Yerel Ollama modeliyle akışı bir kez dene.
 - Python `backend/` ve `studio.py` silinsin mi, kullanıcıya sor.
 - Pexels ve Pixabay kaynaklarını anahtar girilince dene.
+- OpenBot paketi için `ayarlar.html` eklendi. Ses, görsel ve video aracı seçimi Stüdyo'nun Ayarlar ekranına da eklensin mi, kullanıcıya sor.
+- README'deki v1.0.0 indirmeleri yeni ajan kurallarını içermiyor; yeni sürüm gerekir.

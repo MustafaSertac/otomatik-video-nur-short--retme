@@ -20,12 +20,14 @@ _Son güncelleme: 2026-12-27_
 - Arama ölçümü, gerçek arşiv (661.353 cümle), indirme ve video üretimi sürerken: konu aramaları 16–96 ms, "bir" ve "ve" gibi en sık kelimeler en çok 284 ms
 - Önbellek ölçümü (ortanca): PostgreSQL 47 ms, Redis 10 ms, süreç belleği 6 ms. Redis durdurulduğunda arama sürdü; ilk istek 0,4 sn
 - 15 saniyelik deneme videosu işlemciyle 15 saniyede üretildi
-- 6 testin tamamı geçiyor (2026-12-27); `video-ekibi.zip` kaynaklarla eşleşiyor
+- OpenBot paketi için üretim araçlarını seçtiren `ayarlar.html`; 375 ve 1200 piksel genişlikte tarayıcıda denendi
+- 8 Python testinin tamamı geçiyor (2026-12-27); `video-ekibi.zip` kaynaklarla eşleşiyor
 
 ## Doğrulanmamış
 
 - Pexels ve Pixabay araması (API anahtarı yok); gerçek Claude, OpenAI ve Gemini API anahtarları (yalnız sahte sunucuyla denendi); NASA ve The Met'te gerçek arama denendi, gerçek indirme denenmedi
 - Ekran kartıyla kodlama (kurulu sürücü eski)
+- `ayarlar.html` mesajının gerçek OpenBot ajanlarıyla çalışması
 - Farklı bir telefonda uçtan uca üretim (README'de belirtiliyor)
 
 ## Bilinen eksikler
@@ -35,4 +37,4 @@ _Son güncelleme: 2026-12-27_
 - 99 stilin çoğu gerçek filmde denenmedi; galeride "Henüz denenmedi" yazar. Üç stil görsel üreten servis ister ve kilitlidir.
 - Animasyonlarda müzik ve efekt sesi yok.
 - `tools/animate.py` için test yok; Windows'a özgü sorunları [techContext.md](techContext.md) içinde.
-- `SKILL.md` ile profil `description` uyumunu denetleyen test yok.
+- `SKILL.md` ile profil `description` uyumu yalnız üretim ayarı kuralları için test ediliyor.
