@@ -59,6 +59,7 @@ Stüdyo'nun Ayarlar ekranından (`frontend/app/ayarlar`) ayrıdır; ikisi veri p
 - **Yapay zekâ seçer, kod doğrular.** Yalnız verilen numaralardan seçer; saniye, alıntı, kaynak veya lisans yazamaz. Altyazı özgün sözle kelimesi kelimesine aynıdır.
 - Yapay zekânın aracı yoktur: dosya, komut ve internet kapalı. Film kodunu yapılandırılmış yanıt olarak döndürür, dosyayı stüdyo yazar. (Plandaki dosya araçlarından bilerek vazgeçildi.)
 - İnsan hareketi `server/kits/hareket.js` ile hesaplanır, bütün stiller kullanabilir. Çöp Adam seti her çekimi önce görünmez tuvalde oynatıp kişilerin yolundan adımları planlar; film kodu bacak oynatmaz. `denetle.mjs` ayrıca `hareket.png` (art arda kareler) üretir.
+- Kütüphane stillerinde film iki dosyadır: `parcalar.js` (yeniden kullanılan çizimler, `FILM` içermez) ve `film.js` (sahneler). İlk onaylı filmin parçaları `setler/<stil>/parcalar.js` olur (`styles::kit`); sonraki filmde yalnız `film.js` istenir. Düzeltme filmin kendi kopyasına yapılır, set değişmez. Eski `setler/<stil>/film.js` yalnız örnektir (`old_kit`). Çöp Adam bunun dışındadır.
 - Film düzeltmeleri `[{eski, yeni}]` parçaları olarak istenir, dosya yeniden yazdırılmaz; en çok 4 tur. Kurulum hataları (`animate::setup_error`) yapay zekâya gönderilmez, akış durur.
 - Çizim tarayıcısı `STYLE_LIBRARY_DIR/.tarayici` içindedir; Node çizim komutları `styles::node` ile açılır. `styles::install` her filmden önce çağrılır, eksik tarayıcıyı kurar.
 - Tam otomatikte de durulan yerler: kaynak uyuşmazlığı, ikinci gözün itirazı, bozuk çıktı, sınır.

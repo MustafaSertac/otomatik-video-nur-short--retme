@@ -6,7 +6,9 @@ _Son güncelleme: 2026-12-27_
 
 Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor, video çıkıyor. Kullanım: [docs/studyo.md](../docs/studyo.md), [docs/akislar.md](../docs/akislar.md).
 
-Son düzeltme: “Animasyon 4 turda düzelmedi … headless browser is not installed” hatası. Çizim tarayıcısı artık kütüphane klasöründe; eksikse kendiliğinden kurulur.
+Son ekleme: kütüphane stillerinde hazır çizim parçaları (`parcalar.js`); ikinci filmden sonra yapay zekâ yalnız sahneleri yazar (kullanıcı isteği, hız için).
+
+Önceki düzeltme: “Animasyon 4 turda düzelmedi … headless browser is not installed” hatası. Çizim tarayıcısı artık kütüphane klasöründe; eksikse kendiliğinden kurulur.
 
 Önceki ekleme: **Videolarım** listesinde küçük resimler (`render::thumb`, `/api/outputs/{dosya}/thumb`).
 
@@ -26,6 +28,7 @@ Son düzeltme: “Animasyon 4 turda düzelmedi … headless browser is not insta
 ## Sıradaki adım
 
 - Yeni insan hareketiyle bir Çöp Adam ve bir kütüphane filmi üretip izle (yalnız eski film kodlarıyla denendi, yapay zekâ çağrılmadı).
+- Aynı kütüphane stilinde art arda iki film üretip hazır parçaların kazandırdığı süreyi ölç. Kurulu dört eski stilde (kuru boya, yağlı boya, su mürekkebi, kazıma film) ilk film parçaları ayırır, kazanç ikincide başlar.
 - Kullanıcı Ayarlar'a Wikimedia iletişim adresini yazınca indirmeyi bu kimlikle yeniden dene (yeni kimlikle henüz denenmedi).
 - Yerel Ollama modeliyle akışı bir kez dene.
 - Pexels ve Pixabay kaynaklarını anahtar girilince dene.

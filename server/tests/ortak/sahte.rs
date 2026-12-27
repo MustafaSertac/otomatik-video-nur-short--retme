@@ -35,7 +35,13 @@ pub fn answer(user: &str, schema: &Value, mode: &str) -> Value {
     } else if has("uygun") {
         if mode == "itiraz" { json!({"uygun": false, "itirazlar": [{"yer": "Başlık", "sorun": "Sözde yok.", "oneri": "Değiştir."}]}) } else { json!({"uygun": true, "itirazlar": []}) }
     } else if has("oneriler") { json!({"oneriler": [{"stil": "watercolor", "neden": "Sakin."}]}) }
-    else if has("kod") { json!({"kod": format!("// baştan\n{}", "// sahne çizimi\n".repeat(20))}) }
+    else if has("kod") {
+        // Hazır parça verildiyse yalnız sahneler istenir.
+        let mut out = json!({"kod": format!("// baştan\nimport {{ zemin }} from './parcalar.js';\n{}", "// sahne çizimi\n".repeat(20))});
+        if has("parcalar") { out["parcalar"] = json!(format!("// yeni parça\nexport const zemin = 1;\n{}", "// çizim\n".repeat(30))); }
+        else { assert!(user.contains("parcalar.js dosyası hazır") && user.contains("// yeni parça"), "hazır parçalar gönderilmeli"); }
+        out
+    }
     else if has("duzeltmeler") { json!({"duzeltmeler": [{"eski": "// baştan", "yeni": "// düzeltildi"}]}) }
     else { json!({"ok": true}) }
 }

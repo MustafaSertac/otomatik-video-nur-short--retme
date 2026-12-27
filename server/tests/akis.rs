@@ -210,8 +210,12 @@ export const openDemo = async dir => {
     let state = |r: &Value| (r["status"].as_str().unwrap().to_string(), step(r, "goruntu")["output"]["style"].as_str().unwrap_or("").to_string());
     let code = || std::fs::read_to_string(animate::folder(id).join("film.js")).unwrap();
     assert_eq!(state(&r), ("onay".into(), "watercolor".into()), "{r}");
+    assert!(!styles::kit("watercolor").is_file(), "onaysız film hazır parça bırakmamalı");
     let r = f.act(&r, "/steps/goruntu/approve", json!({}));
     assert_eq!(r["status"], "bitti", "{r}");
+    let kit = || std::fs::read_to_string(styles::kit("watercolor")).unwrap();
+    assert!(kit().starts_with("// yeni parça"));
+    std::fs::write(styles::kit("watercolor"), kit().replace("// çizim", "// saklanan")).unwrap();
     // Stil seçilmeden revize: aynı stil, yalnız düzeltme.
     let r = f.act(&r, "/steps/goruntu/redo", json!({}));
     assert_eq!((state(&r), &r["config"]["visual"]["style"]), (("bitti".into(), "watercolor".into()), &json!("watercolor")), "{r}");
@@ -225,10 +229,21 @@ export const openDemo = async dir => {
     let r = f.act(&r, "/steps/goruntu/redo", json!({"visual": {"kind": "animasyon", "style": "watercolor"}}));
     assert_eq!(state(&r), ("bitti".into(), "watercolor".into()), "{r}");
     assert!(code().starts_with("// baştan"));
+    // Hazır parçalar yeniden yazdırılmaz, olduğu gibi kullanılır.
+    assert_eq!(std::fs::read_to_string(animate::folder(id).join("parcalar.js")).unwrap(), kit());
     assert_eq!(r["films"].as_array().unwrap().len(), 4, "{r}");
     let films = db::one("SELECT count(DISTINCT asset_id)::int AS n FROM films WHERE run_id=$1", &[&id]).unwrap().unwrap();
     assert_eq!(films["n"], 4, "her sürüm kendi filmini kullanmalı");
     assert!(library.join(".tarayici/chromium_headless_shell-1/INSTALLATION_COMPLETE").is_file(), "eksik tarayıcı kurulmalı");
+    f.clear(&r);
+    // Parçaları ayrılmamış eski film: örnek verilir, yeni film parçaları ayırır ve onay istemez.
+    std::fs::write(styles::old_kit("watercolor"), "// eski film").unwrap();
+    std::fs::remove_file(styles::kit("watercolor")).unwrap();
+    let mut wish = config(&[], "");
+    wish["visual"] = json!({"kind": "animasyon", "style": "watercolor"});
+    let r = f.wait(f.start("Tohum", wish)[0]);
+    assert_eq!(r["status"], "bitti", "{r}");
+    assert!(kit().contains("// çizim"));
     f.clear(&r);
     // Çizim aracı bozuksa yapay zekâya kod düzelttirilmez.
     std::fs::write(render.join("page.mjs"), "export const closeServer = () => {}; export const openDemo = async () => { console.error('the headless browser for playwright-core 1 is not installed.'); process.exit(1); };").unwrap();

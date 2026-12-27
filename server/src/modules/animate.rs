@@ -65,14 +65,44 @@ fn write_page(dir: &Path, p: &Project, own: bool) -> Result<()> {
     Ok(())
 }
 
-const HOW: &str = "Dosyayı baştan yazma, yalnız değişen yerleri duzeltmeler listesinde ver: eski, dosyada tam bir kez geçen parçanın aynısı (boşluklarıyla, mümkün olduğunca kısa); yeni, yerine gelecek metin. Düzeltmeler sırayla uygulanır.";
+const HOW: &str = "Kodu baştan yazma, yalnız değişen yerleri duzeltmeler listesinde ver: eski, kodun tamamında bir kez geçen parçanın aynısı (boşluklarıyla, mümkün olduğunca kısa); yeni, yerine gelecek metin. Düzeltmeler sırayla uygulanır.";
 
-/// Düzeltmeleri uygular; eski metin tam bir kez geçmelidir.
-pub fn patch(code: &str, list: &Value) -> Result<String> {
-    let (mut code, mut bad) = (code.to_string(), Vec::new());
+/// Film kodu: `parts` stilin yeniden kullanılan çizimleri (parcalar.js), `film` bu filmin sahneleri (film.js).
+/// Çöp Adam'da ve parçaları ayrılmamış eski filmlerde `parts` boştur.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Code { pub parts: String, pub film: String }
+
+impl Code {
+    fn read(dir: &Path) -> Option<Code> {
+        Some(Code { film: std::fs::read_to_string(dir.join("film.js")).ok()?, parts: std::fs::read_to_string(dir.join("parcalar.js")).unwrap_or_default() })
+    }
+    fn write(&self, dir: &Path) -> Result<()> {
+        let parts = dir.join("parcalar.js");
+        if !self.parts.is_empty() { std::fs::write(parts, &self.parts)?; } else if parts.is_file() { std::fs::remove_file(parts)?; }
+        Ok(std::fs::write(dir.join("film.js"), &self.film)?)
+    }
+    fn show(&self) -> String {
+        let parts = if self.parts.is_empty() { String::new() } else { format!("Şu anki parcalar.js:\n```js\n{}\n```\n", self.parts) };
+        format!("{parts}Şu anki film.js:\n```js\n{}\n```\n", self.film)
+    }
+    pub fn lint(&self) -> Vec<String> {
+        let mut out = lint(&self.film);
+        if !self.parts.is_empty() {
+            out.extend(lint(&self.parts));
+            if self.parts.split(|c: char| !is_word(c)).any(|w| w == "FILM") { out.push("parcalar.js bu filme bağlı olmasın: FILM'i yalnız film.js kullanır, gereken değerleri işlevlere parametre ver".into()); }
+            if !self.film.contains("./parcalar.js") { out.push("film.js çizim parçalarını './parcalar.js' dosyasından import etmeli".into()); }
+        }
+        out
+    }
+}
+
+/// Düzeltmeleri uygular; eski metin iki dosyada toplam bir kez geçmelidir.
+pub fn patch(code: &Code, list: &Value) -> Result<Code> {
+    let (mut code, mut bad) = (code.clone(), Vec::new());
     for d in list.as_array().into_iter().flatten() {
         let (old, new) = (d["eski"].as_str().unwrap_or(""), d["yeni"].as_str().unwrap_or(""));
-        match if old.is_empty() { 0 } else { code.matches(old).count() } { 1 => code = code.replacen(old, new, 1), n => bad.push(format!("“{}” dosyada {n} kez geçiyor", head(old, 80))) }
+        let count = |text: &str| if old.is_empty() { 0 } else { text.matches(old).count() };
+        match (count(&code.parts), count(&code.film)) { (1, 0) => code.parts = code.parts.replacen(old, new, 1), (0, 1) => code.film = code.film.replacen(old, new, 1), (a, b) => bad.push(format!("“{}” kodda {} kez geçiyor", head(old, 80), a + b)) }
     }
     if !bad.is_empty() { return Err(invalid!("{}. Her eski parça tam bir kez geçmeli.", bad.join("; "))); }
     Ok(code)
@@ -164,7 +194,7 @@ pub fn make(run: &Run, project: i64, job: &Job, used: &mut Vec<Used>) -> Result<
     if let Ok(done) = std::fs::read_to_string(dir.join("tamam.json")).map_err(Error::from).and_then(|t| Ok(serde_json::from_str::<Value>(&t)?))
         && done["print"] == print && dir.join("kareler.png").is_file() { return Ok(Outcome::Done(done)); }
     let before = std::fs::read_to_string(dir.join("tamam.json")).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok());
-    let mut code = before.filter(|b| b["style"] == slug && !notes.is_empty()).and_then(|_| std::fs::read_to_string(dir.join("film.js")).ok()).unwrap_or_default();
+    let mut code = before.filter(|b| b["style"] == slug && !notes.is_empty()).and_then(|_| Code::read(&dir)).unwrap_or_default();
     let _ = std::fs::remove_file(dir.join("tamam.json"));
     write_page(&dir, &p, own)?;
 
@@ -172,31 +202,42 @@ pub fn make(run: &Run, project: i64, job: &Job, used: &mut Vec<Used>) -> Result<
         else { format!("{}\n\n# Stil kural kitabı ({})\n\n{}", include_str!("../../prompts/film-stil.md"), style.asil, styles::guide(&slug)?) });
     let mut base = format!("Başlık: {}\nSüre: {:.2} saniye\n<veri>\n{}</veri>\n", p.title, p.duration, scenes(&p));
     if !notes.is_empty() { base += &format!("\nKullanıcının isteği:\n{notes}\n"); }
-    if !own && let Ok(old) = std::fs::read_to_string(styles::kit(&slug)) { base += &format!("\nBu stildeki önceki filmin kodu. Zemin, ışık, yazı ve figür çizim işlevlerini yeniden kullan, figürün hareketini İnsan hareketi kurallarına göre kur, sahneleri bu metin için yeni baştan kur:\n```js\n{}\n```\n", head(&old, 90_000)); }
-    let schema = json!({"type": "object", "additionalProperties": false, "required": ["kod"], "properties": {"kod": {"type": "string", "description": "film.js dosyasının tamamı"}}});
+    // Hazır parçalar varsa yapay zekâ onları yeniden yazmaz, yalnız sahneleri yazar.
+    let kit = if own { String::new() } else { std::fs::read_to_string(styles::kit(&slug)).unwrap_or_default() };
+    if !own && kit.is_empty() && code.film.is_empty() && let Ok(old) = std::fs::read_to_string(styles::old_kit(&slug)) { base += &format!("\nBu stildeki önceki filmin kodu. Zemin, ışık, yazı ve figür çizim işlevlerini parcalar.js dosyasına al, figürün hareketini İnsan hareketi kurallarına göre kur, sahneleri bu metin için yeni baştan kur:\n```js\n{}\n```\n", head(&old, 90_000)); }
+    let film = json!({"type": "string", "description": "film.js dosyasının tamamı"});
+    let split = !own && kit.is_empty();
+    let schema = if split { json!({"type": "object", "additionalProperties": false, "required": ["parcalar", "kod"], "properties": {"parcalar": {"type": "string", "description": "parcalar.js dosyasının tamamı"}, "kod": film}}) }
+        else { json!({"type": "object", "additionalProperties": false, "required": ["kod"], "properties": {"kod": film}}) };
     let fixes = json!({"type": "object", "additionalProperties": false, "required": ["duzeltmeler"], "properties": {"duzeltmeler": {"type": "array", "items":
         {"type": "object", "additionalProperties": false, "required": ["eski", "yeni"], "properties": {"eski": {"type": "string"}, "yeni": {"type": "string"}}}}}});
     // İlk yazımda bütün dosya, düzeltmede yalnız değişen parçalar istenir.
-    let write = |user: String, old: &str, used: &mut Vec<Used>| ai::ask(&asked(run, job), &Prompt { system: system.clone(), user, schema: if old.is_empty() { schema.clone() } else { fixes.clone() }, images: vec![], minutes: 25 }, used, |v| {
-        if !old.is_empty() { return patch(old, &v["duzeltmeler"]); }
-        let text = v["kod"].as_str().unwrap_or("").trim().to_string();
-        if text.len() < 200 { return Err(invalid!("film.js boş veya eksik.")); }
-        Ok(text)
+    let write = |user: String, old: &Code, used: &mut Vec<Used>| ai::ask(&asked(run, job), &Prompt { system: system.clone(), user, schema: if old.film.is_empty() { schema.clone() } else { fixes.clone() }, images: vec![], minutes: 25 }, used, |v| {
+        if !old.film.is_empty() { return patch(old, &v["duzeltmeler"]); }
+        let text = |name: &str| v[name].as_str().unwrap_or("").trim().to_string();
+        let code = Code { parts: if split { text("parcalar") } else { kit.clone() }, film: text("kod") };
+        if code.film.len() < 200 { return Err(invalid!("film.js boş veya eksik.")); }
+        if split && code.parts.len() < 200 { return Err(invalid!("parcalar.js boş veya eksik.")); }
+        Ok(code)
     });
     let (mut problems, mut reviewed, mut round) = (Vec::<String>::new(), false, 0);
-    let mut good: Option<String> = None;
+    let mut good: Option<Code> = None;
     let slowest = loop {
         round += 1;
         let at = 0.1 + 0.18 * (round - 1) as f64;
         job.update(at, &if round == 1 { format!("{} sahneleri kodlanıyor (birkaç dakika sürer)", style.ad) } else { format!("Sahneler düzeltiliyor, {round}. tur") });
-        let ask = if code.is_empty() { format!("{base}\nfilm.js dosyasını yaz.") }
-            else if problems.is_empty() { format!("{base}\nŞu anki film.js:\n```js\n{code}\n```\nKullanıcının isteğine göre düzelt. {HOW}") }
-            else { format!("{base}\nŞu anki film.js:\n```js\n{code}\n```\nSorunlar:\n- {}\n\nSorunları gider. {HOW}", problems.join("\n- ")) };
+        let ask = if code.film.is_empty() {
+                if own { format!("{base}\nfilm.js dosyasını yaz.") }
+                else if split { format!("{base}\nBu stilin hazır parçaları yok: parcalar.js ve film.js dosyalarını yaz.") }
+                else { format!("{base}\nBu stilin parcalar.js dosyası hazır:\n```js\n{kit}\n```\nYalnız film.js dosyasını yaz. Hazır çizimleri import et, yeniden yazma. Eksik olan eşya ve mekânları film.js içinde aynı üslupla çiz.") }
+            }
+            else if problems.is_empty() { format!("{base}\n{}Kullanıcının isteğine göre düzelt. {HOW}", code.show()) }
+            else { format!("{base}\n{}Sorunlar:\n- {}\n\nSorunları gider. {HOW}", code.show(), problems.join("\n- ")) };
         code = write(ask, &code, used)?;
-        problems = lint(&code);
+        problems = code.lint();
         let mut slow = 0.0;
         if problems.is_empty() {
-            std::fs::write(dir.join("film.js"), &code)?;
+            code.write(&dir)?;
             job.update(at + 0.12, "Deneme kareleri çiziliyor");
             let report = inspect(&dir, &p, &material, job)?;
             (problems, slow) = (report.problems, report.slowest);
@@ -212,7 +253,7 @@ pub fn make(run: &Run, project: i64, job: &Job, used: &mut Vec<Used>) -> Result<
         } else if round >= ROUNDS {
             // Gözden geçirme düzeltmesi bozduysa çalışan son sürüme dön.
             let Some(last) = good.take() else { return Err(invalid!("Animasyon {ROUNDS} turda düzelmedi. Son sorun: {}. Not yazıp yeniden deneyin veya başka stil seçin.", problems[0])); };
-            std::fs::write(dir.join("film.js"), &last)?;
+            last.write(&dir)?;
             break inspect(&dir, &p, &material, job)?.slowest;
         }
     };
@@ -220,7 +261,7 @@ pub fn make(run: &Run, project: i64, job: &Job, used: &mut Vec<Used>) -> Result<
     out["frame_ms"] = json!(slowest);
     out["seconds"] = json!(began.elapsed().as_secs_f64());
     std::fs::write(dir.join("tamam.json"), out.to_string())?;
-    if !own && !gate && !styles::kit(&slug).is_file() { return Ok(Outcome::Look(out, format!("{} stilinde ilk film. Karelere bakıp onaylayın.", style.ad))); }
+    if !own && !gate && !styles::kit(&slug).is_file() && !styles::old_kit(&slug).is_file() { return Ok(Outcome::Look(out, format!("{} stilinde ilk film. Karelere bakıp onaylayın.", style.ad))); }
     Ok(Outcome::Done(out))
 }
 
@@ -240,7 +281,7 @@ fn look(run: &Run, p: &Project, dir: &Path, job: &Job, used: &mut Vec<Used>) -> 
 pub fn fresh(id: i64) -> Result<()> {
     let dir = folder(id);
     if !dir.is_dir() { return Ok(()); }
-    for name in ["tamam.json", "film.js"] { if dir.join(name).is_file() { std::fs::remove_file(dir.join(name))?; } }
+    for name in ["tamam.json", "film.js", "parcalar.js"] { if dir.join(name).is_file() { std::fs::remove_file(dir.join(name))?; } }
     Ok(std::fs::write(dir.join("baski.txt"), uuid::Uuid::new_v4().to_string())?)
 }
 
@@ -265,7 +306,7 @@ pub fn film(run: &Run, visual: &Value, job: &Job) -> Result<()> {
     let data = std::fs::read_to_string(dir.join("veri.js")).unwrap_or_default();
     if !p.plan.scenes.iter().all(|s| data.contains(&format!("\"bas\":{}", json!(s.start_sec)))) { return Err(invalid!("Sahne zamanları karelerden sonra değişti. Görüntü adımını yeniden yapın.")); }
     if let Some(row) = db::conn()?.query_opt("SELECT id,file FROM assets WHERE provider='animasyon' AND provider_id=$1", &[&print])?
-        && config::assets().join(row.get::<_, &str>(1)).is_file() { return attach(&p, row.get(0)); }
+        && config::assets().join(row.get::<_, &str>(1)).is_file() { keep(&dir, slug)?; return attach(&p, row.get(0)); }
     styles::install(job)?;
     let began = Instant::now();
     let slow = visual["frame_ms"].as_f64().unwrap_or(100.0);
@@ -294,14 +335,19 @@ pub fn film(run: &Run, visual: &Value, job: &Job) -> Result<()> {
     let style = styles::find(slug)?;
     let id = stock::register(&file, &Asset { provider: "animasyon".into(), provider_id: print.into(), kind: "video".into(), title: format!("{} · {}", p.title, style.ad),
         license: "Özgün çalışma".into(), credit: format!("Animasyon: {}", style.ad), ..Default::default() })?;
-    let kit = styles::kit(slug);
-    if slug != OWN && !kit.is_file() {
-        std::fs::create_dir_all(kit.parent().unwrap())?;
-        std::fs::copy(dir.join("film.js"), &kit)?;
-    }
+    keep(&dir, slug)?;
     db::execute("INSERT INTO films(run_id,project_id,style,asset_id,rounds,seconds) VALUES($1,$2,$3,$4,$5,$6)", &[&run.id, &p.id, &slug, &id, &(visual["rounds"].as_i64().unwrap_or(0) as i32),
         &(visual["seconds"].as_f64().unwrap_or(0.0) + began.elapsed().as_secs_f64())])?;
     attach(&p, id)
+}
+
+/// Stilin ilk onaylı parçaları sonraki filmlere kalır; bir filme yapılan düzeltme seti değiştirmez.
+fn keep(dir: &Path, slug: &str) -> Result<()> {
+    let (kit, parts) = (styles::kit(slug), dir.join("parcalar.js"));
+    if slug == OWN || kit.is_file() || !parts.is_file() { return Ok(()); }
+    std::fs::create_dir_all(kit.parent().unwrap())?;
+    std::fs::copy(parts, &kit)?;
+    Ok(())
 }
 
 /// Tek film bütün sahnelere bağlanır; komşu sahneler tek çekim sayılır, film baştan sona akar.
