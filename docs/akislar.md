@@ -1,0 +1,73 @@
+# Konudan videoya: akışlar
+
+**Video yap** ekranına bir konu yazıp başlatın. Stüdyo uygun bölümü arşivden bulur, altyazıyı, görüntüyü ve videoyu hazırlar. Her satıra bir konu yazarsanız sırayla hepsi üretilir (en çok 30).
+
+## Üç hazır akış
+
+| Akış | Ne yapar? |
+| --- | --- |
+| Yarı otomatik | Kesit, senaryo, görüntü ve son videoda size sorar |
+| Tam otomatik | Sormadan bitirir, yalnız sorun çıkarsa durur |
+| Yalnız öneri | Kesit ve senaryo önerir, video üretmez |
+
+**Değiştir** bağlantısından bir akışı düzenleyebilir veya kopyasını oluşturabilirsiniz: hangi adımda durulacağı, ek talimat, hedef süre, kaynak ve görüntü.
+
+## Adımlar
+
+1. **Konu:** arama ifadeleri çıkarılır.
+2. **Kesit:** 3–5 bölüm önerilir. Dinleyip seçersiniz. Daha önce kullanılan yer önerilmez.
+3. **Kaynak:** kitap okumasında metin basılı sayfayla karşılaştırılır. Eşleşmeyen cümle varsa durulur. Sohbet sözü kitaba mal edilmez.
+4. **Senaryo:** başlık, altyazı bölmeleri ve sahne fikirleri. Altyazı özgün sözdür, yapay zekâ onu değiştiremez.
+5. **İkinci göz:** başlık ve sahneler söze uygun mu? İtiraz varsa bir kez düzeltilir, sürerse durulur.
+6. **Görüntü:** animasyon, doğa videoları, kendi görüntüleriniz veya sade zemin.
+7. **Video** ve 8. **Teslim:** süre, ses düzeyi ve altyazı denetlenir. MP4, SRT ve hazır açıklama metni indirilir.
+
+## Doğa videoları
+
+Görüntü olarak **Doğa videoları** seçilirse stüdyo her sahnenin sözüne uygun kelimeleri arar ve ücretsiz kullanılabilen videoları seçer. İlk kullanımdan önce **Ayarlar → Doğa videoları** bölümüne bir e-posta veya web adresi yazın; Wikimedia otomatik indirenlerden bunu ister.
+
+- **Otomatik indirme kapalıysa** (ilk ayar) bulduklarını önce gösterir: hangi sahne, ne arandı, hangi site, hangi lisans. İstemediğinizin işaretini kaldırıp **İzin ver ve indir** düğmesine basın.
+- **Açıksa** sormadan indirir. İzni **Ayarlar → Doğa videoları** bölümünden açıp kapatın.
+- Pixabay, Pexels, Mixkit veya Coverr'dan kendiniz indirmek isterseniz **Görseller** sayfasındaki düğmeyle siteyi açın, inen dosyayı aynı yerden ekleyin.
+
+## Videoyu değiştirme
+
+Biten videonun yanında ve **Videolarım** listesinde iki düğme vardır:
+
+- **Revize et:** neresinin değişeceğini seçip isteğinizi yazın ("3. sahnede kişi daha büyük olsun"). Çizimde yalnız istenen yer düzeltilir.
+- **Yeniden üret:** aynı sözü başka bir stille baştan çizdirir veya aynı konuda başka bir söz bulur.
+
+Önceki video silinmez, **Önceki sürümler** altında kalır. Üretim sürerken beklediği bir adımı da not yazıp yeniden yaptırabilirsiniz; sonraki adımlar yenilenir. Stüdyo kapanırsa **Sürdür** ile kaldığı adımdan devam eder. Video hiçbir yere yüklenmez.
+
+## Yapay zekâya erişim
+
+**Ayarlar** sayfasında dört yöntemden birini seçin, **Dene** ile sınayın.
+
+| Yöntem | Gereken |
+| --- | --- |
+| CLI ile | Kurulu ve oturumu açık [Claude Code](https://claude.com/claude-code). Aboneliğinizi kullanır |
+| Tek API ile | Bir adres ve anahtar: Claude, OpenAI, Gemini, OpenRouter veya uyumlu başka bir servis |
+| Çok yönlü | Birden çok bağlantı ve deneme sırası; adım başına bağlantı seçilebilir |
+| Yerel | Ollama veya bu bilgisayardaki uyumlu bir sunucu |
+
+- Seçilen metinler sağlayıcıya gider, ses dosyaları gitmez. Yerel yöntemde metin bilgisayardan çıkmaz; adında "cloud" geçen Ollama modelleri bunun dışındadır.
+- Ücretli yedeğe geçiş kapalı gelir. Aylık dolar veya belirteç sınırı koyabilirsiniz.
+- `claude-opus-5-6` modeli gönderilen metnin 30 gün saklanmasını gerektirir.
+- Claude aboneliği kişisel kullanım içindir. Stüdyoyu kullanan herkes kendi hesabıyla veya anahtarıyla çalışmalıdır.
+- Anahtarlar yalnız `.env` dosyasında durur, panelde gösterilmez.
+
+## Animasyon
+
+**Çöp Adam** hazır setle çizilir ve hızlıdır. [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) kütüphanesinden 99 stil daha vardır; bunlarda yapay zekâ filmi baştan kodlar, süre ve kullanım belirgin biçimde artar.
+
+- Yapay zekâ yalnız çizim kodunu yazar; dosya, komut ve internet erişimi yoktur. Kareleri stüdyo çizip denetler, en çok 4 tur düzelttirir.
+- Ekranda yalnız sözde geçen kelimeler yazılabilir. Peygamberler, sahabeler ve kutsal kişiler çizdirilmez.
+- Görsel üreten servis isteyen 3 stil kilitlidir. "Henüz denenmedi" yazan stiller bu bilgisayarda film üretmemiştir.
+- Altyazı koyu zeminde beyaz, açık zeminde koyu yazılır.
+- Kütüphane kodu MIT, kural kitapları ticari olmayan lisanslıdır; yaptığınız filmler sizindir.
+
+Ölçülen örnekler (GTX 1650, Claude Pro): 45 ve 49 saniyelik iki çöp adam filmi, onay beklemeleri dışında yaklaşık 8–9 dakikada hazır oldu; film başına 3–5 yapay zekâ çağrısıyla yaklaşık 80–120 bin belirteç kullanıldı. Kütüphaneden Su Mürekkebi stiliyle 61 saniyelik film, onay beklemesi dışında 14 dakika ve 168 bin belirteç tuttu.
+
+## Projeyi depoya kaydetme
+
+Video düzenleyicisinin altındaki **Projeyi depoya kaydet** bölümü önce neyin herkese açık olacağını gösterir, sonra `seed/projeler/` klasörüne yazar. Git işlemi yapmaz. Diğer bilgisayarda **Videolarım** sayfasından alınır.

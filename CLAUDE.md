@@ -8,7 +8,7 @@ Projenin hafızası `memory-bank/` klasöründedir. Aşağıdaki dosyalar her ot
 @memory-bank/activeContext.md
 @memory-bank/progress.md
 
-Kullanıcı akışı veya belgelerle ilgili işlerde `memory-bank/productContext.md` dosyasını da oku.
+Kullanıcı akışı veya belgelerle ilgili işlerde `memory-bank/productContext.md` dosyasını, görüntü ve stil işlerinde `memory-bank/visualStyles.md`, stok video ararken `memory-bank/stockSources.md` dosyasını da oku.
 
 ## Çalışma kuralları
 

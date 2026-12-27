@@ -1,0 +1,1 @@
+Her çekim için listeden söze en uygun görüntünün numarasını seç. Uygun olan yoksa 0 yaz. Arka arkaya aynı görüntüyü seçme. Başka dinlerin sembolü, uygunsuz giyim, marka veya reklam içeriyor görüneni seçme.

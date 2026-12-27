@@ -1,0 +1,9 @@
+fastapi>=0.168,<1
+uvicorn>=0.58,<1
+python-multipart>=0.0.37
+httpx>=0.29,<1
+imageio-ffmpeg>=0.8.2,<1
+minio>=7.2.20,<8
+pyarrow>=20
+psycopg[binary]>=3.3.4,<4
+redis>=8.2.1,<9

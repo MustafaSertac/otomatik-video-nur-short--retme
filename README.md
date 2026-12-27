@@ -21,6 +21,14 @@ Oynatıcıda istediğiniz bölüme geçebilirsiniz. 01:12–01:48 arasındaki ö
 
 Animasyon örnek bir üretim kurulumunu gösterir. Görünen dış araçlar ve özel otomasyonlar ZIP’e dahil değildir. [Ajanlara gönderilecek örnek mesajları inceleyin.](docs/uygulama.md)
 
+## Kendi bilgisayarınızda video üretin
+
+**Stüdyo** ile bir konu yazıp altyazılı MP4 alabilirsiniz: uygun bölüm ders arşivinden bulunur, animasyonu çizilir, video hazırlanır. İsterseniz sözü kendiniz seçip sahneleri elle düzenleyin. OpenBot gerekmez; Docker Desktop, Node.js ve Rust gerekir.
+
+Windows'ta `baslat.cmd` dosyasına çift tıklayın.
+
+[Stüdyo rehberi](docs/studyo.md) · [Konudan videoya akışlar](docs/akislar.md)
+
 ## Hangi paketi indirmeliyim?
 
 Üç pakette de aynı altı ajan var. Sadece başlangıçtaki model seçimleri değişiyor. **Tek paket indirin.** Hesabınızda ilgili model yoksa içe aktardıktan sonra erişebildiğiniz bir modeli seçin.
@@ -76,6 +84,9 @@ Aşağıdaki metni **Video** ajanına gönderin. Kaynak dosyası yüklemeden iş
 | [agents/](agents/) | Her rolün düzenlenebilir SKILL.md talimatları |
 | [examples/](examples/) | Doldurulmuş örnekler, sahne listesi ve SRT |
 | [tools/](tools/) ve [tests/](tests/) | Paket oluşturma, altyazı dönüştürme ve testler |
+| [baslat.cmd](baslat.cmd), [server/](server/) ve [frontend/](frontend/) | Bilgisayarda çalışan arama ve video üretim paneli |
+| [seed/](seed/) | Kitap dizini ve kayıtlı projeler; [kaynak ve koşullar](seed/KAYNAKLAR.md) |
+| [docker-compose.yml](docker-compose.yml) | Stüdyo'nun sürümü sabitlenmiş PostgreSQL, Redis ve MinIO servisleri |
 | [index.html](index.html) | Standart ZIP ile aynı klasörde açılabilen tanıtım sayfası |
 
 Bağımsız topluluk çalışması. Paketler OpenBot **0.88.0** aktarım ve beceri doğrulayıcılarıyla kontrol edildi. Farklı bir telefonda uçtan uca üretim testi yapılmadı.

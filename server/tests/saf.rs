@@ -1,0 +1,169 @@
+//! Servis gerektirmeyen testler.
+use studio::modules::projects::{self, Fit, Kind, Plan, Scene, split_text};
+use studio::modules::transcripts::parse;
+use studio::modules::{hub, render, seed, stock};
+use studio::{launcher, text};
+
+const LONG: &str = "Allah'ın rahmeti yağmur gibi toprağa indi, tohum sabırla bekledi ve sonunda ışığa doğru yavaşça uzandı.";
+fn scene(id: usize, start: f64, end: f64) -> Scene { Scene { id, start_sec: start, end_sec: end, text: "x".into(), ..Default::default() } }
+
+#[test]
+fn fold_keeps_length() {
+    let t = "IĞDIR İstanbul ŞÇÖÜ âlîmû ﷺ “Kur’ân” 😀";
+    assert_eq!(text::fold(t).chars().count(), t.chars().count());
+    assert!(text::fold(t).starts_with("igdir istanbul scou alimu"));
+}
+
+#[test]
+fn formats() {
+    let tmp = tempfile::tempdir().unwrap();
+    for (name, body) in [
+        ("a.srt", "1\r\n00:00:01,500 --> 00:00:03,000\r\nMerhaba <i>dünya</i>\r\n"),
+        ("b.vtt", "WEBVTT\n\n00:01.500 --> 00:03.000 align:start\nMerhaba dünya\n"),
+        ("c.json", r#"{"segments":[{"start_ms":1500,"end_ms":3000,"metin":"Merhaba dünya"}]}"#),
+        ("d.csv", "baslangic;bitis;metin\n1,5;3;Merhaba dünya\n"),
+        ("e.jsonl", "{\"start\":1.5,\"end\":3,\"text\":\"Merhaba dünya\"}\n"),
+    ] {
+        let path = tmp.path().join(name);
+        std::fs::write(&path, body).unwrap();
+        let rows = parse(&path).unwrap();
+        assert_eq!((rows.len(), rows[0].start, rows[0].end, rows[0].text.as_str()), (1, 1.5, 3.0, "Merhaba dünya"), "{name}");
+    }
+    for body in ["{}", r#"[{"text":"x"}]"#, r#"[{"start":"nan","end":2,"text":"x"}]"#] {
+        let path = tmp.path().join("x.json");
+        std::fs::write(&path, body).unwrap();
+        assert!(parse(&path).is_err(), "{body}");
+    }
+}
+
+#[test]
+fn arabic_marks_are_ignored() {
+    let t = "De ki: بِسْمِ اللّٰهِ";
+    assert!(text::tokenize(t).contains(&"بسم".to_string()));
+    let [a, b] = text::highlight(t, &text::terms("بسم"))[0];
+    assert_eq!(text::tokenize(&t.chars().skip(a).take(b - a).collect::<String>()), ["بسم"]);
+}
+
+#[test]
+fn query_cannot_break_out() {
+    let safe = regex::Regex::new(r"^[a-z0-9'*:A&|()<># -]+$").unwrap();
+    for t in ["a' | 'b", "\\ & !( :*", "\"", "x:*A <-> 'y"] {
+        let wanted = text::terms(t);
+        if !wanted.is_empty() { let q = text::tsquery(&wanted, Some("b'; drop"), true); assert!(safe.is_match(&q), "{q}"); }
+    }
+}
+
+#[test]
+fn split() {
+    let parts = split_text(LONG, projects::LINE);
+    assert_eq!(parts.join(" "), LONG);
+    assert!(parts.iter().all(|p| p.chars().count() <= projects::LINE));
+    assert_eq!(split_text(&"a".repeat(100), projects::LINE), ["a".repeat(100)]);
+}
+
+#[test]
+fn plan_rules() {
+    let quote = Scene { kind: Kind::Quote, verified: true, ..scene(1, 0.0, 1.0) };
+    assert!(projects::check(Plan::new(vec![quote.clone()]), 1.0).is_err());
+    assert!(projects::check(Plan::new(vec![Scene { source_ref: "Eser, s. 1".into(), ..quote }]), 1.0).is_ok());
+    assert!(projects::check(Plan::new(vec![scene(1, 0.0, 1.0), scene(2, 1.5, 2.0)]), 2.0).is_err());
+    assert!(projects::check(Plan::new(vec![scene(1, 0.0, 1.0)]), 2.0).is_err());
+    assert!(projects::check(Plan::new(vec![scene(1, 0.0, f64::NAN)]), 2.0).is_err());
+}
+
+#[test]
+fn download_hosts() {
+    for url in ["http://videos.pexels.com/a", "https://evilpexels.com/a", "https://127.0.0.1/a", "https://pexels.com@evil.com/a"] {
+        assert!(stock::guard(url).is_err(), "{url}");
+    }
+    assert!(stock::guard("https://videos.pexels.com/a").is_ok());
+}
+
+#[test]
+fn shots_merge_and_count() {
+    let with = |s: Scene| Scene { asset_id: Some(1), fit: Fit::Cover, ..s };
+    let out = render::shots(&[with(scene(1, 0.0, 1.01)), with(scene(2, 1.01, 2.02)), scene(3, 2.02, 3.0)]);
+    assert_eq!((out.len(), out.iter().map(|s| s.frames).sum::<i64>()), (2, 90));
+}
+
+#[test]
+fn sentences_from_words() {
+    let w = |a, b, t: &str| (a, b, t.to_string());
+    let rows = hub::sentences(&[w(0.0, 0.4, " Prof."), w(0.4, 0.8, " Dr."), w(0.8, 1.2, " Ahmet"), w(1.2, 1.6, " Bey'"), w(1.6, 1.8, "in"), w(1.8, 2.4, " dersi."),
+        w(2.5, 3.0, " İkinci"), w(3.0, 3.4, " söz"), w(3.4, 3.8, " burada"), w(5.4, 6.0, " duraklamadan"), w(6.0, 6.5, " sonra")]);
+    assert_eq!(rows.iter().map(|r| r.text.as_str()).collect::<Vec<_>>(), ["Prof. Dr. Ahmet Bey'in dersi.", "İkinci söz burada", "duraklamadan sonra"]);
+    assert!(rows.iter().all(|r| r.words.len() == r.text.split(' ').count()));
+    let long = hub::sentences(&(0..70).map(|i| (i as f64, i as f64 + 0.5, format!(" k{i}"))).collect::<Vec<_>>());
+    assert!(long.iter().all(|r| r.end - r.start <= 15.0));
+    assert_eq!(long.iter().map(|r| r.words.len()).sum::<usize>(), 70);
+}
+
+#[test]
+fn layout_marks_missing_sentences() {
+    let s = Some;
+    let out = hub::layout(&[(0, 2.0, s(1.0), s(3.0)), (1, 1.0, s(3.5), s(4.5)), (4, 1.0, s(9.0), s(10.0)), (5, 1.0, s(30.0), s(31.0))]);
+    assert_eq!(out, [(0.0, false), (2.5, false), (5.5, true), (7.7, false)]);
+}
+
+#[test]
+fn env_is_filled_once_and_other_lines_stay() {
+    let first = launcher::fill_env("# not\nPEXELS_API_KEY=abc\nPOSTGRES_PASSWORD=\nREDIS_PASSWORD=var", || "gizli".into());
+    assert_eq!(first, "# not\nPEXELS_API_KEY=abc\nPOSTGRES_PASSWORD=gizli\nREDIS_PASSWORD=var\nMINIO_ACCESS_KEY=video-ekibi\nMINIO_SECRET_KEY=gizli\n");
+    assert_eq!(launcher::fill_env(&first, || "baska".into()), first);
+}
+
+#[test]
+fn seed_has_no_talk_text_or_local_paths() {
+    if seed::folder().join("kayitlar.jsonl.gz").is_file() { seed::audit().unwrap(); }
+}
+
+#[test]
+fn animation_guards() {
+    use studio::modules::animate::{foreign, lint, patch};
+    assert!(lint("window.render = t => ctx.moveTo(Math.sin(t), 0)").is_empty());
+    for bad in ["Math.random()", "fetch('x')", "location = 'x'", "import x from 'https://a.b/c.js'", "eval('1')", "new WebSocket('x')"] { assert!(!lint(bad).is_empty(), "{bad}"); }
+    let said = "Bir avuç toprağa bir tohum bıraktım.";
+    assert!(foreign(&["tohum".into(), "Toprak".into()], said).is_empty());
+    assert_eq!(foreign(&["Buraya abone ol".into()], said).len(), 1);
+    let fix = serde_json::json!([{"eski": "r = 2", "yeni": "r = 3"}]);
+    assert_eq!(patch("let r = 2;", &fix).unwrap(), "let r = 3;");
+    assert!(patch("r = 2; r = 2", &fix).is_err() && patch("bos", &fix).is_err());
+}
+
+#[test]
+fn printed_page_and_captions() {
+    use studio::modules::steps::{Token, scenes, unmatched};
+    let page = "Ey insan! Sab-\nır et, çünkü her şe¬yin bir hikmeti var.";
+    assert!(unmatched(&["Sabır et, çünkü her şeyin bir hikmeti var.".into()], page).is_empty());
+    assert_eq!(unmatched(&["Sabırsız ol.".into()], page).len(), 1);
+    let words: Vec<Token> = "bir iki üç dört".split(' ').enumerate().map(|(i, w)| Token { text: w.into(), at: i as f64, exact: false }).collect();
+    let list = scenes(&words, &[2], &[], 4.0, &[(1.8, 2.1)]);
+    assert_eq!((list.len(), list[0].text.as_str(), list[1].text.as_str(), list[1].end_sec), (2, "bir iki", "üç dört", 4.0));
+    assert!((list[1].start_sec - 2.0).abs() < 0.3 && !list[1].estimated);
+}
+
+#[test]
+fn env_keeps_other_lines() {
+    use studio::modules::settings::replace;
+    let text = "# not\nPOSTGRES_PASSWORD=a\nPEXELS_API_KEY=eski\n";
+    assert_eq!(replace(text, "PEXELS_API_KEY", "yeni"), "# not\nPOSTGRES_PASSWORD=a\nPEXELS_API_KEY=yeni\n");
+    assert_eq!(replace("A=1\nAI_KEY_3=x\n", "AI_KEY_3", ""), "A=1\n");
+}
+
+#[test]
+fn nature_videos_are_free_to_use() {
+    assert_eq!(stock::nature("ocean waves sunset"), ["oceans", "sunsets"]);
+    assert_eq!(stock::nature("Butterflies"), ["butterflies"]);
+    assert_eq!(stock::nature("yağmur"), ["rain"]);
+    assert!(stock::nature("office desk").is_empty());
+    let page = |id: i64, license: &str, seconds: f64, side: i64| serde_json::json!({"pageid": id, "title": "File:Orman, sabah.webm", "videoinfo": [{"width": 1920, "height": side, "duration": seconds,
+        "url": "https://upload.wikimedia.org/a.webm?utm=1", "descriptionurl": "https://commons.wikimedia.org/wiki/File:a.webm", "user": "u",
+        "derivatives": [{"type": "video/webm; codecs=\"vp9, opus\"", "width": 1920, "height": 1080, "src": "https://upload.wikimedia.org/a.1080p.webm"}, {"type": "application/x-mpegurl", "width": 1920, "height": 1080, "src": "https://x/a.m3u8"}],
+        "extmetadata": {"LicenseShortName": {"value": license}, "Artist": {"value": "<a href='#'>Ali &amp; Veli</a>"}}}]});
+    let pages: serde_json::Map<_, _> = [page(1, "CC BY 4.0", 20.0, 1080), page(2, "CC BY-SA 4.0", 20.0, 1080), page(3, "CC0", 2.0, 1080), page(4, "Public domain", 20.0, 480), page(5, "Public domain", 20.0, 2160), page(6, "CC BY-NC 4.0", 20.0, 1080)]
+        .into_iter().map(|p| (p["pageid"].to_string(), p)).collect();
+    let found = stock::commons_items(&serde_json::json!({"query": {"pages": pages}}));
+    assert_eq!(found.iter().map(|i| i.provider_id.as_str()).collect::<Vec<_>>(), ["1", "5"]);
+    assert_eq!((found[0].credit.as_str(), found[0].download.as_deref()), ("Ali & Veli / Wikimedia Commons / CC BY 4.0", Some("https://upload.wikimedia.org/a.1080p.webm")));
+    assert!(stock::guard("https://upload.wikimedia.org/a.webm").is_ok() && stock::guard("https://wikimedia.org.example.com/a.webm").is_err());
+}

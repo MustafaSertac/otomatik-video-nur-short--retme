@@ -8,6 +8,8 @@ Projenin oturumlar arası hafızası. Yeni bir oturuma başlarken şu sırayla o
 4. [techContext.md](techContext.md): araçlar, komutlar, bilinen tuzaklar
 5. [activeContext.md](activeContext.md): şu anki odak ve sıradaki adım
 6. [progress.md](progress.md): biten, eksik ve doğrulanmamış işler
+7. [visualStyles.md](visualStyles.md): incelenen görsel stiller (yalnız görüntü ve stil işlerinde)
+8. [stockSources.md](stockSources.md): gerçekçi çekimler için stok video siteleri ve lisans kuralları
 
 **Güncelleme:** Her anlamlı işten sonra `activeContext.md` ve `progress.md` güncellenir. Diğerleri yalnız kapsam, yapı veya araçlar değişince güncellenir.
 
