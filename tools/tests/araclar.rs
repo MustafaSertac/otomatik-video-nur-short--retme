@@ -3,6 +3,7 @@ use std::io::{Cursor, Read};
 use std::path::Path;
 
 use arac::{animate, package::{KEYS, MANIFEST, build}, subtitles::render};
+use regex::Regex;
 use serde_json::{Value, json};
 
 fn root() -> &'static Path { Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap() }
@@ -42,6 +43,34 @@ fn custom_package() {
 fn invalid_selection() {
     for keys in [&[][..], &["video", "video"], &["oops"]] { assert!(build(root(), keys, None).is_err()); }
     assert!(build(root(), &KEYS, Some("oops")).is_err());
+}
+
+/// Ayarlar sayfasındaki hazır seçimler listedeki adlardan oluşur; ilki örnek dosyayla aynıdır.
+#[test]
+fn settings_page() {
+    let page = read("ayarlar.html");
+    let catalog: Value = serde_json::from_str(&Regex::new(r#"(?s)id="catalog">(.*?)</script>"#).unwrap().captures(&page).unwrap()[1]).unwrap();
+    let groups = catalog["groups"].as_array().unwrap();
+    let presets = catalog["presets"].as_array().unwrap();
+    assert_eq!(presets[0]["values"], serde_json::from_str::<Value>(&read("examples/uretim-ayarlari.json")).unwrap());
+    for preset in presets {
+        let values = preset["values"].as_object().unwrap();
+        assert!(values.keys().eq(groups.iter().map(|g| g["key"].as_str().unwrap())), "{preset}");
+        for (group, name) in groups.iter().zip(values.values()) { assert!(group["options"].as_array().unwrap().iter().any(|o| o["name"] == *name), "{name}"); }
+    }
+}
+
+/// Becerideki ayar kuralları profil açıklamasında da aynen geçer.
+#[test]
+fn settings_rules() {
+    let doc: Value = serde_json::from_str(&read(MANIFEST)).unwrap();
+    let rule = Regex::new(r"[^.\n]*uretim-ayarlari\.json[^.\n]*\.").unwrap();
+    for agent in doc["agents"].as_array().unwrap().iter().filter(|a| a["key"] != "risale") {
+        let skill = read(&format!("{}/SKILL.md", agent["skills"][0].as_str().unwrap()));
+        let rules: Vec<&str> = rule.find_iter(&skill).map(|m| m.as_str().trim()).collect();
+        assert!(!rules.is_empty(), "{}", agent["key"]);
+        for r in rules { assert!(agent["description"].as_str().unwrap().contains(r), "{}: {r}", agent["key"]); }
+    }
 }
 
 #[test]

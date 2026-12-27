@@ -50,6 +50,16 @@ Windows'ta `baslat.cmd` dosyasına çift tıklayın.
 
 Kurulumda terminal veya Python gerekmez. Paket hesap, API anahtarı, kitap arşivi, özel sohbet, zamanlanmış iş ya da medya aracı içermez. **MP4 teslimi** için ajanın görüntü ve ses dosyalarına ve çalışan bir kurgu aracına erişmesi gerekir.
 
+## Hangi yapay zekâ kullanılsın?
+
+Ses, döküm, görsel, video ve senaryo için kullanılacak aracı [ayarlar.html](ayarlar.html) sayfasında seçersiniz. Sayfa GitHub’da kod olarak görünür. Depoyu indirip dosyayı tarayıcıda açın.
+
+1. Hazır seçimlerden birine dokunun. İsterseniz beş ayarı tek tek değiştirin.
+2. **Ayarları kopyala** düğmesine basın ve mesajı **Video** ajanına gönderin.
+3. Senaryo için seçtiğiniz modeli OpenBot’ta **Senaryo** ajanının **Model** ekranından ayarlayın. Mesaj bu modeli değiştiremez.
+
+Sayfa üretim yapmaz, hesap bağlamaz ve API anahtarı istemez. Seçtiğiniz aracın OpenBot’ta ajana bağlı olması gerekir. Ücretli işlem ve dosya yükleme için ajan yine izninizi ister.
+
 ## İlk deneme
 
 Aşağıdaki metni **Video** ajanına gönderin. Kaynak dosyası yüklemeden iş akışını deneyebilirsiniz. Model kullanımınız hesabınızın tarifesine tabidir.
@@ -84,6 +94,7 @@ Aşağıdaki metni **Video** ajanına gönderin. Kaynak dosyası yüklemeden iş
 | [agents/](agents/) | Her rolün düzenlenebilir SKILL.md talimatları |
 | [examples/](examples/) | Doldurulmuş örnekler, sahne listesi ve SRT |
 | [tools/](tools/) ve [tests/](tests/) | Paket oluşturma, altyazı dönüştürme ve testler |
+| [ayarlar.html](ayarlar.html) | OpenBot paketi için yapay zekâ seçimlerini yapıp Video ajanına gönderilecek mesajı hazırlayan sayfa |
 | [baslat.cmd](baslat.cmd), [server/](server/) ve [frontend/](frontend/) | Bilgisayarda çalışan arama ve video üretim paneli |
 | [seed/](seed/) | Kitap dizini ve kayıtlı projeler; [kaynak ve koşullar](seed/KAYNAKLAR.md) |
 | [docker-compose.yml](docker-compose.yml) | Stüdyo'nun sürümü sabitlenmiş PostgreSQL, Redis ve MinIO servisleri |

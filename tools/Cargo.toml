@@ -14,4 +14,5 @@ sha2 = "0.11.3"
 tiny-skia = "0.12.0"
 
 [dev-dependencies]
+regex = "1.13.2"
 zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2"] }

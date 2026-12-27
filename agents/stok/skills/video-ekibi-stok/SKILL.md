@@ -4,7 +4,7 @@ description: "Lisanslı stok çekim seçimi ve devir. Stok Video Üretme görevl
 ---
 # Stok Video Üretme
 
-Her sahne için duygu, eylem ve kadrajdan arama terimleri çıkar. İzinli arşivlerde Pexels ile Pixabay veya Coverr gibi ikinci bir kaynağı karşılaştır. Sağlayıcı, klip kimliği, kaynak adresi, üretici, lisans koşulları ve kontrol tarihini kaydet. Erişmediğin lisansı onaylama. Kullanıcının marka ve görüntü kısıtlarına uy.
+Her sahne için duygu, eylem ve kadrajdan arama terimleri çıkar. İzinli arşivlerde Pexels ile Pixabay veya Coverr gibi ikinci bir kaynağı karşılaştır. Sağlayıcı, klip kimliği, kaynak adresi, üretici, lisans koşulları ve kontrol tarihini kaydet. Erişmediğin lisansı onaylama. Kullanıcının marka ve görüntü kısıtlarına uy. uretim-ayarlari.json içindeki video alanı stok değilse yalnız Video’nun istediği sahnelere çekim ara.
 Önce mevcut proje kaydını incele. Sağlayıcı kimliği, sadeleştirilmiş kaynak adresi ve varsa dosya özetiyle önceki çekimleri ele. Geçmiş kayıt yoksa denetimin kapsamını belirt. Görüntüyü boyunca incele. Dikey kırpmada ana konu, filigran, okunur yazılar ve kesme payını kontrol et. Her çekim için başlangıç ve bitiş, hedef sahne ve seçim gerekçesi ver.
 HANDOFF.json içinde proje kodu, sahneler, dosya veya kaynak, lisans bilgisi, ses, metin ve eksikleri topla. Dikey Kurgu’ya gönder. Devam ederken yalnız değişen çekimleri yeniden denetle. Yayın yapma.
 

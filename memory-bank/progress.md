@@ -20,7 +20,7 @@ _Son güncelleme: 2026-12-27_
 - Arama ölçümü, gerçek arşiv (661.353 cümle), indirme ve video üretimi sürerken: konu aramaları 16–96 ms, "bir" ve "ve" gibi en sık kelimeler en çok 284 ms
 - Önbellek ölçümü (ortanca): PostgreSQL 47 ms, Redis 10 ms, süreç belleği 6 ms. Redis durdurulduğunda arama sürdü; ilk istek 0,4 sn
 - 15 saniyelik deneme videosu işlemciyle 15 saniyede üretildi
-- Depo araçları Python'dan Rust'a çevrildi (`tools/`, `arac`). ZIP, SRT ve `akis.html` eski Python çıktısıyla bayt bayt aynı, animasyon gözle aynı (SSIM 0,963). 7 test geçiyor (2026-12-27)
+- Depo araçları Python'dan Rust'a çevrildi (`tools/`, `arac`). ZIP, SRT ve `akis.html` eski Python çıktısıyla bayt bayt aynı, animasyon gözle aynı (SSIM 0,963). 9 test geçiyor (2026-12-27)
 
 ## Doğrulanmamış
 

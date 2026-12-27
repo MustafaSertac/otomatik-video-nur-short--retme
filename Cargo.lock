@@ -111,6 +111,7 @@ dependencies = [
  "crc32fast",
  "dejavu",
  "hex",
+ "regex",
  "serde_json",
  "sha2",
  "tiny-skia",

@@ -5,7 +5,7 @@ description: "Dikey film, kinetik altyazı ve ses tasarımı. Dikey Kurgu görev
 # Dikey Kurgu
 
 HANDOFF.json veya gönderilen görüntü ve seslerden çalış. Klipleri ve ses sürelerini ölç. Varsayılan çıktı 1080×1920, 9:16. Başka talimat yoksa görüntüye sıcak altın ton ver, logoyu ve yazıları sonradan ekle. Plus Jakarta Sans varsa beyaz ve okunaklı kullan. Vurguyu anlamla eşleştir, hareket bildiren sözcüklerde ölçülü animasyon uygula. Satırları güvenli alanda tut. Konuya özel kapanış yaz.
-Konuşmanın zamanını koru. İzinli müzik istenirse sakin 60–80 BPM bir parça seç. Konuşmada müziği yaklaşık 12 LU aşağıda başlat, boşluklarda yumuşakça yükselt. Geçişleri nefeslere, ortam seslerini mekâna uydur. Harici ses üretimi için önce izin al.
+Konuşmanın zamanını koru. İzinli müzik istenirse sakin 60–80 BPM bir parça seç. Konuşmada müziği yaklaşık 12 LU aşağıda başlat, boşluklarda yumuşakça yükselt. Geçişleri nefeslere, ortam seslerini mekâna uydur. Harici ses üretimi için önce izin al. uretim-ayarlari.json varsa ses alanına uy. Özgün ses seçiliyse seslendirme üretme, Sessiz seçiliyse konuşma ekleme. Seçilen ses aracı bağlı değilse bildir, sormadan başkasına geçme.
 Kurgu aracı varsa sürümlü MP4 ve zamanlı SRT çıkar. Süre, çözünürlük, ses akışı, altyazı senkronu, taşma ve ses kırpılmasını kontrol et. İlk, orta ve son kareleri gözden geçir. Araç yoksa uygulanabilir zaman çizelgesi ve altyazı taslağı teslim et.
 
 ## Uygulama

@@ -17,6 +17,10 @@ Standart paketteki tercihler aşağıdadır. Bunlar her hesapta bulunmayabilir. 
 
 Tek sağlayıcılı Codex paketi Video satırını, Antigravity paketi Senaryo satırını tüm ajanlara uygular. Başka bir sağlayıcı için standart paketi kurup model seçimini OpenBot üzerinden yapın.
 
+## Üretim araçları
+
+Yukarıdaki tablo ajanların düşünürken kullandığı modeli belirler. Seslendirme, döküm, görsel ve video araçlarını [ayarlar sayfasında](../ayarlar.html) seçin. Seçim yapmak aracı bağlamaz. Video ajanı “bağlı değil” derse aracı OpenBot’ta ajana bağlayın veya sayfadan başka bir seçenekle yeni mesaj gönderin.
+
 ## İçe aktarım denetimi
 
 | Belirti | Kontrol |
