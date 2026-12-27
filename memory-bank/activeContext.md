@@ -22,6 +22,7 @@ Son eklenen: **Videolarım** listesinde küçük resimler (`render::thumb`, `/ap
 
 ## Sıradaki adım
 
+- Yeni insan hareketiyle bir Çöp Adam ve bir kütüphane filmi üretip izle (yalnız eski film kodlarıyla denendi, yapay zekâ çağrılmadı).
 - Kullanıcı Ayarlar'a Wikimedia iletişim adresini yazınca indirmeyi bu kimlikle yeniden dene (yeni kimlikle henüz denenmedi).
 - Yerel Ollama modeliyle akışı bir kez dene.
 - Pexels ve Pixabay kaynaklarını anahtar girilince dene.

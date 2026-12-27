@@ -8,7 +8,7 @@ film([
     k.isik(540, 700, 600, { guc: .3 });
     k.zemin(1040);
     k.esya('masa', 620, 1040, { en: 400 });
-    const a = k.kisi({ x: ara(200, 420, gec(t, 0, 1.5)), y: 1040, poz: 'al', pozdan: 'yuru', gecis: gec(t, 1.3, 1.7), yuz: 'mutlu', bak: 1 });
+    const a = k.kisi({ x: ara(200, 420, gec(t, 0, 1.5)), y: 1040, poz: 'al', pozdan: 'yuru', gecis: gec(t, 1.3, 2), yuz: 'mutlu', bak: 1 });
     if (t > z.an(2)) k.esya('ekmek', ...a.eller[1], { boy: .6 });
   } },
 ]);
@@ -23,9 +23,9 @@ film([
 - Kişi boy 1 iken 445 piksel uzundur. Ana kişi boy 0.9-1.3, ikinci kişiler 0.6-0.9. Kadrajı doldur; küçük ve kaybolmuş çizim yapma.
 
 # k (kalem)
-- `k.kisi({x, y, boy, poz, pozdan, gecis, yuz, bak, yon, egil, bas, sakal, yat, titre, saydam, renk})`: x,y ayakların yeri. Döner `{bas, eller:[sol, sağ], bel, omuz}`, her biri [x, y].
+- `k.kisi({x, y, boy, poz, pozdan, gecis, yuz, bak, yon, egil, bas, sakal, yat, titre, saydam, renk, yol})`: x,y ayakların yeri. Döner `{bas, eller:[sol, sağ], bel, omuz}`, her biri [x, y].
   - poz: dur dusun dua isaret uzan al sevin uzgun tasi sirtla otur bagdas diz yuru; ya da `{kol:[[üst, alt],[üst, alt]], bacak:[[..],[..]], egil}` (açı derece: 0 sağ, 90 aşağı, 180 sol, 270 yukarı)
-  - pozdan + gecis (0-1): bir pozdan diğerine geçiş. yuru: kendi adım atar, x'i sen ilerlet.
+  - pozdan + gecis (0-1): bir pozdan diğerine geçiş. yuru: kollar sallanır, x'i sen ilerlet.
   - yuz: duz mutlu sakin uzgun agla saskin konus ye uyku. bak: -1 sol, 1 sağ. yon: -1 figürü sola çevirir. bas: 'takke' veya 'ortu'. sakal: true.
   - otur: tabure veya yatak kenarına, ayaklar y'de (oturma yüksekliği yaklaşık 85*boy). bagdas ve diz: yerde.
   - yat: 1 ile yatar; o zaman x,y belin yeridir, baş solda kalır. Yatakta y = yatağın tabanı - 88 - 50*boy.
@@ -38,6 +38,13 @@ film([
 - `k.isik(x, y, r, {guc, renk})`: yumuşak ışık. `k.zemin(y)`. `k.grup({x, y, don, boy, saydam}, () => {...})`: içindekileri birlikte taşır.
 - `k.yazi(x, y, metin, {boy, renk, saydam})`: Yazıya az başvur, altyazı zaten var. Yalnız sözde, başlıkta veya kelime açıklamasında geçen kelimeler, en çok 4 kelime.
 - Renkler: murekkep kehribar kirmizi soluk mavi yesil zemin dolgu veya '#rrggbb'. Kehribar vurgu içindir.
+
+# Hareket
+- Kişi x değiştikçe adımlarını kendisi atar, durunca ayaklarını toplar. Bacakları sen oynatma; `Math.sin` ile yürüyüş, zıplatma veya sallanma yazma. Nefes, göz kırpma ve ağırlık değişimi de hazırdır.
+- Yürüme hızı saniyede 100-300 piksel olsun. x yumuşak başlayıp dursun: `ara(200, 500, gec(t, 0, 1.6))`. Sola yürüyen kişiye `yon: -1` ver.
+- Kişi yerinde kalıp arka plan kayıyorsa kayan mesafeyi `yol` ile ver: `yol: t * 220`. Kamera kaydırmayı kişinin x'ine ekleme, bütün sahneyi `k.grup({x}, ...)` ile taşı.
+- Duruş değişimini `poz`, `pozdan` ve `gecis` ile yap; 0.5-0.9 saniye sürsün. Gövde, üst kol ve el sırayla yerleşir. Duruştan duruşa atlama.
+- Önce bakış (`bak`, `yuz`), 0.2-0.3 saniye sonra hareket gelsin. Her hareketten sonra en az yarım saniye dursun. İki kişi aynı anda aynı hareketi yapmasın, 0.2-0.4 saniye ara ver.
 
 # Anlatım
 - Tek bir kişinin başından geçen küçük bir öykü kur; çekimler birbirine bağlansın.

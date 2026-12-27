@@ -18,6 +18,7 @@ use crate::{config, db, ffmpeg, invalid};
 
 const PAGE: &str = include_str!("../../kits/sayfa.html");
 const KIT: &str = include_str!("../../kits/cop-adam/kit.js");
+const MOTION: &str = include_str!("../../kits/hareket.js");
 const CHECK: &str = include_str!("../../kits/denetle.mjs");
 const ROUNDS: usize = 4;
 
@@ -57,6 +58,7 @@ fn scenes(p: &Project) -> String {
 fn write_page(dir: &Path, p: &Project, own: bool) -> Result<()> {
     std::fs::create_dir_all(dir)?;
     std::fs::write(dir.join("index.html"), PAGE)?;
+    std::fs::write(dir.join("hareket.js"), MOTION)?;
     if own { std::fs::write(dir.join("kit.js"), KIT)?; }
     let list: Vec<Value> = p.plan.scenes.iter().map(|s| json!({"id": s.id, "bas": s.start_sec, "son": s.end_sec, "soz": s.text})).collect();
     std::fs::write(dir.join("veri.js"), format!("window.FILM = {};\n", json!({"sure": p.duration, "sahneler": list})))?;
@@ -106,7 +108,7 @@ fn inspect(dir: &Path, p: &Project, material: &str, job: &Job) -> Result<Report>
     let mut times: Vec<f64> = Vec::new();
     for s in &p.plan.scenes { let l = s.end_sec - s.start_sec; times.push(s.start_sec + l * 0.35); if l > 2.2 { times.push(s.start_sec + l * 0.85); } }
     let list = times.iter().map(|t| format!("{t:.2}")).collect::<Vec<_>>().join(",");
-    let _ = std::fs::remove_file(dir.join("denetim.json"));
+    for old in ["denetim.json", "hareket.png"] { let _ = std::fs::remove_file(dir.join(old)); }
     let mut command = ffmpeg::command("node");
     command.arg(&script).arg(styles::library()).arg(dir).arg(list);
     if let Err(e) = ffmpeg::wait(&mut command, 300, &|| job.cancelled(), &|_| {}) {
@@ -163,7 +165,7 @@ pub fn make(run: &Run, project: i64, job: &Job, used: &mut Vec<Used>) -> Result<
         else { format!("{}\n\n# Stil kural kitabı ({})\n\n{}", include_str!("../../prompts/film-stil.md"), style.asil, styles::guide(&slug)?) });
     let mut base = format!("Başlık: {}\nSüre: {:.2} saniye\n<veri>\n{}</veri>\n", p.title, p.duration, scenes(&p));
     if !notes.is_empty() { base += &format!("\nKullanıcının isteği:\n{notes}\n"); }
-    if !own && let Ok(old) = std::fs::read_to_string(styles::kit(&slug)) { base += &format!("\nBu stildeki önceki filmin kodu. Zemin, figür, ışık ve yazı işlevlerini aynen yeniden kullan, sahneleri bu metin için yeni baştan kur:\n```js\n{}\n```\n", head(&old, 90_000)); }
+    if !own && let Ok(old) = std::fs::read_to_string(styles::kit(&slug)) { base += &format!("\nBu stildeki önceki filmin kodu. Zemin, ışık, yazı ve figür çizim işlevlerini yeniden kullan, figürün hareketini İnsan hareketi kurallarına göre kur, sahneleri bu metin için yeni baştan kur:\n```js\n{}\n```\n", head(&old, 90_000)); }
     let schema = json!({"type": "object", "additionalProperties": false, "required": ["kod"], "properties": {"kod": {"type": "string", "description": "film.js dosyasının tamamı"}}});
     let fixes = json!({"type": "object", "additionalProperties": false, "required": ["duzeltmeler"], "properties": {"duzeltmeler": {"type": "array", "items":
         {"type": "object", "additionalProperties": false, "required": ["eski", "yeni"], "properties": {"eski": {"type": "string"}, "yeni": {"type": "string"}}}}}});
@@ -217,7 +219,8 @@ pub fn make(run: &Run, project: i64, job: &Job, used: &mut Vec<Used>) -> Result<
 
 fn look(run: &Run, p: &Project, dir: &Path, job: &Job, used: &mut Vec<Used>) -> Result<Vec<String>> {
     let schema = json!({"type": "object", "additionalProperties": false, "required": ["sorunlar"], "properties": {"sorunlar": {"type": "array", "items": {"type": "string"}}}});
-    let prompt = Prompt { system: include_str!("../../prompts/genel.md").into(), user: format!("{}\n\n<veri>\n{}</veri>", include_str!("../../prompts/film-bak.md"), scenes(p)), schema, images: vec![dir.join("kareler.png")], minutes: 10 };
+    let prompt = Prompt { system: include_str!("../../prompts/genel.md").into(), user: format!("{}\n\n<veri>\n{}</veri>", include_str!("../../prompts/film-bak.md"), scenes(p)), schema,
+        images: ["kareler.png", "hareket.png"].iter().map(|n| dir.join(n)).filter(|f| f.is_file()).collect(), minutes: 10 };
     // Görüntüye bakamayan modelde bu adım atlanır, ölçümler yeterli sayılır.
     match ai::ask(&asked(run, job), &prompt, used, |v| Ok(v["sorunlar"].as_array().into_iter().flatten().filter_map(|s| s.as_str()).map(|s| head(s, 400)).take(8).collect::<Vec<_>>())) {
         Err(e @ Error::Cancelled) => Err(e),
