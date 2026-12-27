@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { VisualField } from "@/components/VisualField";
-import { api, message, RUN_STATUS, STEPS, type Flow, type Run, type RunRow, type Settings, type VisualConfig } from "@/lib/api";
+import { VoiceField } from "@/components/VoiceField";
+import { api, message, RUN_STATUS, STEPS, type Flow, type Run, type RunRow, type Settings, type Tool, type VisualConfig } from "@/lib/api";
 
 const EXAMPLES = ["Musibete karşı sabır", "Şükrün insana kazandırdıkları", "Namazın verdiği huzur"];
 const LAST = "son-secim";
@@ -25,26 +26,29 @@ export default function Home() {
   const [flows, setFlows] = useState<Flow[]>([]);
   const [flowId, setFlowId] = useState(0);
   const [visual, setVisual] = useState<VisualConfig | null>(null);
+  const [voice, setVoice] = useState<string | null>(null);
+  const [voiceTool, setVoiceTool] = useState<Tool>();
   const [topics, setTopics] = useState("");
   const [runs, setRuns] = useState<RunRow[] | null>(null);
   const [need, setNeed] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const flow = flows.find((f) => f.id === flowId);
-  const look = visual ?? flow?.config.visual;
+  const look = visual ?? flow?.config.visual, speech = voice ?? flow?.config.voice ?? "";
 
   const refresh = useCallback(() => api<{ runs: RunRow[] }>("/runs").then((r) => setRuns(r.runs), (e) => setError(message(e))), []);
   useEffect(() => {
     api<Flow[]>("/flows").then((list) => {
-      let last: { flow?: number; visual?: VisualConfig } = {};
+      let last: { flow?: number; visual?: VisualConfig; voice?: string | null } = {};
       try { last = JSON.parse(localStorage.getItem(LAST) ?? "{}"); } catch { /* bozuk kayıt yok sayılır */ }
       const known = list.find((f) => f.id === last.flow);
       setFlows(list); setFlowId((known ?? list[0])?.id ?? 0);
       const style = new URLSearchParams(location.search).get("stil"); // Stil galerisinden gelindiyse o stil seçili açılır.
       if (style) setVisual({ kind: "animasyon", style, list: [] });
       else if (known && last.visual) setVisual(last.visual);
+      if (known && last.voice) setVoice(last.voice);
     }, (e) => setError(message(e)));
-    api<Settings>("/settings").then((s) => setNeed(missing(s)), () => undefined);
+    api<Settings>("/settings").then((s) => { setNeed(missing(s)); setVoiceTool(s.tools.find((t) => t.kind === "ses")); }, () => undefined);
     void refresh();
     const timer = setInterval(() => { if (!document.hidden) void refresh(); }, 2500);
     return () => clearInterval(timer);
@@ -56,14 +60,15 @@ export default function Home() {
     if (!flow || !look) return;
     setBusy(true); setError("");
     try {
-      const made = await api<Run[]>("/runs", { method: "POST", json: { flow_id: flow.id, topics, config: { ...flow.config, visual: look } } });
-      localStorage.setItem(LAST, JSON.stringify({ flow: flow.id, visual }));
+      const made = await api<Run[]>("/runs", { method: "POST", json: { flow_id: flow.id, topics, config: { ...flow.config, visual: look, voice: speech } } });
+      localStorage.setItem(LAST, JSON.stringify({ flow: flow.id, visual, voice }));
       setTopics("");
       if (made.length === 1) router.push(`/akislar/${made[0].id}`); else await refresh();
     } catch (e) { setError(message(e)); } finally { setBusy(false); }
   }
 
-  const gates = flow ? STEPS.filter(([k]) => flow.config.steps[k]?.gate && !(k === "goruntu" && look?.kind === "sade")).map(([, label]) => label.toLocaleLowerCase("tr")) : [];
+  const gates = flow ? STEPS.filter(([k]) => flow.config.steps[k]?.gate && !(k === "goruntu" && look?.kind === "sade") && !(k === "ses" && !speech)).map(([, label]) => label.toLocaleLowerCase("tr")) : [];
+  const paid = speech !== "" || look?.kind === "gorsel" || look?.kind === "video";
   const waiting = runs?.filter((r) => r.status === "onay" || r.status === "durdu") ?? [], others = runs?.filter((r) => !waiting.includes(r)) ?? [];
   const list = (rows: RunRow[]) => (
     <ul className="list">
@@ -87,10 +92,11 @@ export default function Home() {
         </div>
         <div>
           <label>Nasıl ilerlesin?
-            <select value={flowId} onChange={(e) => { setFlowId(Number(e.target.value)); setVisual(null); }}>{flows.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>
+            <select value={flowId} onChange={(e) => { setFlowId(Number(e.target.value)); setVisual(null); setVoice(null); }}>{flows.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>
           </label>
-          {flow && <p className="small muted">{gates.length ? `Şu adımlarda size sorar: ${gates.join(", ")}.` : "Size sormadan bitirir. Yalnız bir sorun çıkarsa durur."}{flow.config.stop_after === "senaryo" && " Senaryoda biter, video üretmez."} <Link href={`/akislar/ayar/${flow.id}`}>Değiştir</Link></p>}
+          {flow && <p className="small muted">{gates.length ? `Şu adımlarda size sorar: ${gates.join(", ")}.` : paid ? "Yalnız ücretli üretimden önce veya bir sorun çıkarsa durur." : "Size sormadan bitirir. Yalnız bir sorun çıkarsa durur."}{flow.config.stop_after === "senaryo" && " Senaryoda biter, video üretmez."} <Link href={`/akislar/ayar/${flow.id}`}>Değiştir</Link></p>}
           {look && <VisualField value={look} onChange={setVisual} />}
+          <VoiceField value={speech} onChange={setVoice} tool={voiceTool} />
         </div>
         <div className="actions"><button className="primary big" disabled={busy || !count}>{busy ? "Başlatılıyor" : count > 1 ? `${count} videoyu başlat` : "Videoyu başlat"}</button></div>
         {error && <p className="error actions" role="alert">{error}</p>}

@@ -11,6 +11,7 @@ Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor,
 - Arka uç Rust (kullanıcı kararı). Eski Python sürümü `backend/` ve `studio.py` içinde karşılaştırma için duruyor; silmek için kullanıcıya sorulacak.
 - Belirleyici olan sağlayıcı değil erişim yöntemi: CLI (varsayılan), tek API, çok yönlü, yerel.
 - Öncelik kolay kullanım (kullanıcı isteği). Yeni özellik eklerken açılış ekranı sade kalmalı.
+- Ses, görsel ve video için ücretli araçlar Stüdyo ayarlarından seçilir (kullanıcı isteği). Whisper, Sora ve Veo yok: Whisper kullanılmıyor, Sora kapatıldı, Veo da Gemini API'den kalktı (yerine Gemini Omni Flash).
 - Doğa videoları otomatik iner, ama önce kullanıcı izni gerekir ve ne yapıldığı ekranda anlaşılır biçimde yazar (kullanıcı isteği). Pixabay otomatik arama için kullanıcının ücretsiz anahtarını ister.
 - Whisper kullanılmıyor. Ses ve zamanlı metin kaynağı Hugging Face'teki `risaleinur` hesabı.
 - Sohbet metni depoya girmez, kaynağından iner. Sesler gerektikçe veya toplu iner. Projeler `seed/projeler/` klasörüne kullanıcı isterse yazılır.
@@ -24,5 +25,5 @@ Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor,
 - Yerel Ollama modeliyle akışı bir kez dene.
 - Python `backend/` ve `studio.py` silinsin mi, kullanıcıya sor.
 - Pexels ve Pixabay kaynaklarını anahtar girilince dene.
-- OpenBot paketi için `ayarlar.html` eklendi. Ses, görsel ve video aracı seçimi Stüdyo'nun Ayarlar ekranına da eklensin mi, kullanıcıya sor.
+- Kullanıcı bir araç anahtarı girince Üretim araçlarını gerçek servisle, önce kısa bir seslendirmeyle dene.
 - README'deki v1.0.0 indirmeleri yeni ajan kurallarını içermiyor; yeni sürüm gerekir.

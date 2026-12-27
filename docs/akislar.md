@@ -7,7 +7,7 @@
 | Akış | Ne yapar? |
 | --- | --- |
 | Yarı otomatik | Kesit, senaryo, görüntü ve son videoda size sorar |
-| Tam otomatik | Sormadan bitirir, yalnız sorun çıkarsa durur |
+| Tam otomatik | Sormadan bitirir, yalnız sorun çıkarsa veya ücretli üretimden önce durur |
 | Yalnız öneri | Kesit ve senaryo önerir, video üretmez |
 
 **Değiştir** bağlantısından bir akışı düzenleyebilir veya kopyasını oluşturabilirsiniz: hangi adımda durulacağı, ek talimat, hedef süre, kaynak ve görüntü.
@@ -19,8 +19,9 @@
 3. **Kaynak:** kitap okumasında metin basılı sayfayla karşılaştırılır. Eşleşmeyen cümle varsa durulur. Sohbet sözü kitaba mal edilmez.
 4. **Senaryo:** başlık, altyazı bölmeleri ve sahne fikirleri. Altyazı özgün sözdür, yapay zekâ onu değiştiremez.
 5. **İkinci göz:** başlık ve sahneler söze uygun mu? İtiraz varsa bir kez düzeltilir, sürerse durulur.
-6. **Görüntü:** animasyon, doğa videoları, kendi görüntüleriniz veya sade zemin.
-7. **Video** ve 8. **Teslim:** süre, ses düzeyi ve altyazı denetlenir. MP4, SRT ve hazır açıklama metni indirilir.
+6. **Ses:** yalnız yapay ses seçiliyse çalışır. Söz okutulur, altyazılar yeni sese göre zamanlanır.
+7. **Görüntü:** animasyon, doğa videoları, yapay zekâ görselleri veya videoları, kendi görüntüleriniz ya da sade zemin.
+8. **Video** ve 9. **Teslim:** süre, ses düzeyi ve altyazı denetlenir. MP4, SRT ve hazır açıklama metni indirilir.
 
 ## Doğa videoları
 
@@ -29,6 +30,25 @@ Görüntü olarak **Doğa videoları** seçilirse stüdyo her sahnenin sözüne 
 - **Otomatik indirme kapalıysa** (ilk ayar) bulduklarını önce gösterir: hangi sahne, ne arandı, hangi site, hangi lisans. İstemediğinizin işaretini kaldırıp **İzin ver ve indir** düğmesine basın.
 - **Açıksa** sormadan indirir. İzni **Ayarlar → Doğa videoları** bölümünden açıp kapatın.
 - Pixabay, Pexels, Mixkit veya Coverr'dan kendiniz indirmek isterseniz **Görseller** sayfasındaki düğmeyle siteyi açın, inen dosyayı aynı yerden ekleyin.
+
+## Ücretli araçlar: yapay ses, görsel ve video
+
+İsteğe bağlıdır. **Ayarlar → Üretim araçları** bölümünde her iş için bir araç seçip kendi anahtarınızı girin:
+
+| İş | Araçlar |
+| --- | --- |
+| Ses | ElevenLabs |
+| Görsel | OpenAI, Google Gemini, FLUX |
+| Video | Google Gemini, FLUX, Runway |
+
+ElevenLabs için ayrıca **Sesleri getir** düğmesine basıp bir ses seçin. Sonra **Video yap** ekranında **Ses** ve **Görüntü** alanlarından yapay seçenekleri işaretleyin. Senaryoyu yazan yapay zekâ aynı sayfanın başında seçilir.
+
+- Her ücretli üretimden önce durulur: hangi araç, kaç harf, kaç görsel veya kaç saniye video. İstemediğiniz çekimin işaretini kaldırabilir, seste **Özgün sesle sürdür** diyebilirsiniz. Tam otomatik akışta da böyledir.
+- Ücret servisteki hesabınızdan alınır. Stüdyo tutarı hesaplamaz, fiyat sayfasına bağlantı verir.
+- Yarıda kalan üretim **Sürdür** ile devam eder; kaydedilmiş dosya yeniden üretilmez. Bağlantı tam üretim sırasında koparsa servis o isteği yine de ücretlendirebilir.
+- Altyazı metni ses servisine, sahne tarifleri görüntü servisine gönderilir.
+- Yapay ses ve görüntü, videonun açıklamasında belirtilir. Bu satırı silmeyin. Görüntüleri yayından önce tek tek kontrol edin.
+- Düzenleyicideki **Özgün sese dön** düğmesi kayıttaki sesi geri getirir. Yapay sesli proje depoya kaydedilemez.
 
 ## Videoyu değiştirme
 

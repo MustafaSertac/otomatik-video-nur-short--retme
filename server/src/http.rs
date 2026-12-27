@@ -16,7 +16,7 @@ use tower_http::services::ServeFile;
 
 use crate::error::{Error, Result};
 use crate::modules::archive::{self, Scope};
-use crate::modules::{ai, books, flows, hub, jobs, projects, render, seed, settings, share, stock, styles};
+use crate::modules::{ai, books, flows, hub, jobs, projects, render, seed, settings, share, stock, styles, tools};
 use crate::{config, db, ffmpeg, invalid, media, missing};
 
 impl IntoResponse for Error {
@@ -212,7 +212,7 @@ struct Allow { auto: bool }
 struct Key { name: String, value: String }
 
 fn settings_view() -> Result<Value> {
-    Ok(json!({"access": ai::access()?, "connections": ai::connections()?, "presets": ai::presets(), "stock": stock::providers(), "auto_download": stock::allowed()?}))
+    Ok(json!({"access": ai::access()?, "connections": ai::connections()?, "presets": ai::presets(), "stock": stock::providers(), "auto_download": stock::allowed()?, "tools": tools::view()?}))
 }
 
 fn flow_routes() -> Router {
@@ -236,6 +236,9 @@ fn flow_routes() -> Router {
         .route("/api/runs/{id}/frames", get(async |Path(id): Path<i64>, request: Request| send(crate::modules::animate::folder(id).join("kareler.png"), false, request).await))
         .route("/api/settings", get(async || reply(settings_view).await).put(async |Body(a): Body<ai::Access>| reply(move || { ai::set_access(&a)?; settings_view() }).await))
         .route("/api/settings/downloads", post(async |Body(a): Body<Allow>| reply(move || { stock::allow(a.auto)?; settings_view() }).await))
+        .route("/api/settings/tools", post(async |Body(c): Body<tools::Choice>| reply(move || { tools::choose(&c)?; settings_view() }).await))
+        .route("/api/settings/voices", get(async || reply(tools::voices).await))
+        .route("/api/projects/{id}/voice", delete(async |Path(id): Path<i64>| reply(move || { projects::drop_voice(&projects::get(id)?)?; project(id) }).await))
         .route("/api/settings/key", post(async |Body(k): Body<Key>| reply(move || { settings::set_key(&k.name, &k.value)?; settings_view() }).await))
         .route("/api/connections", post(async |Body(c): Body<ai::Connection>| with(StatusCode::CREATED, move || ai::save(&ai::Connection { id: 0, ..c })).await))
         .route("/api/connections/{id}", axum::routing::put(async |Path(id): Path<i64>, Body(c): Body<ai::Connection>| reply(move || ai::save(&ai::Connection { id, ..c })).await)
@@ -295,6 +298,7 @@ pub fn handlers() {
     jobs::handler("stil-kurulum", "genel", styles::install);
     jobs::handler("akis", "zeka", flows::work);
     jobs::handler("akis-goruntu", "cizim", flows::work);
+    jobs::handler("akis-arac", "arac", flows::work);
     jobs::handler("akis-video", "video", flows::work);
 }
 

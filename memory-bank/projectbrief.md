@@ -13,7 +13,7 @@
 
 ## Kapsam dışı
 
-OpenBot paketi; hesap, API anahtarı, kitap arşivi, özel sohbet, zamanlanmış iş veya medya aracı içermez. Ajanların MP4 üretimi, çalıştıkları ortamdaki kurgu aracına bağlıdır. Stüdyo ise kendi FFmpeg'iyle üretir; animasyonu yapay zekânın yazdığı kodla çizer. Ses dökümü, fotoğraf benzeri görüntü üretimi ve yayınlama kapsamında değildir.
+OpenBot paketi; hesap, API anahtarı, kitap arşivi, özel sohbet, zamanlanmış iş veya medya aracı içermez. Ajanların MP4 üretimi, çalıştıkları ortamdaki kurgu aracına bağlıdır. Stüdyo ise kendi FFmpeg'iyle üretir; animasyonu yapay zekânın yazdığı kodla çizer. Yapay ses, görsel ve video isteğe bağlıdır; kullanıcının anahtarıyla ücretli servislerde üretilir. Ses dökümü ve yayınlama kapsamında değildir.
 
 ## Temel ilkeler
 

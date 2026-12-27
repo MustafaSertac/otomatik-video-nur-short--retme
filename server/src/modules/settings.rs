@@ -9,7 +9,7 @@ static LOCK: Mutex<()> = Mutex::new(());
 
 /// Panelden yalnız bu anahtarlar değiştirilebilir.
 fn allowed(name: &str) -> bool {
-    matches!(name, "PEXELS_API_KEY" | "PIXABAY_API_KEY" | "WIKIMEDIA_CONTACT") || name.strip_prefix("AI_KEY_").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    matches!(name, "PEXELS_API_KEY" | "PIXABAY_API_KEY" | "WIKIMEDIA_CONTACT") || super::tools::TOOLS.iter().any(|t| t.env == name) || name.strip_prefix("AI_KEY_").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// Bir satırı değiştirir, diğerlerini olduğu gibi bırakır. Boş değer anahtarı siler.

@@ -49,16 +49,20 @@ Stüdyo'nun Ayarlar ekranından (`frontend/app/ayarlar`) ayrıdır; ikisi veri p
 | `archive`, `transcripts`, `books` | Döküm okuma, cümle ve sayfa araması, kesit önerisi |
 | `hub`, `seed` | Ses ve sohbet metnini indirme, MinIO; `seed/` üretme ve yükleme |
 | `ai`, `settings` | Bağlantılar, `ask`, harcama sınırı; `.env` anahtarları |
-| `flows`, `steps` | Akış durumu ve 8 adım: konu, kesit, kaynak, senaryo, kontrol, görüntü, üretim, teslim. İstemler `server/prompts/` |
+| `flows`, `steps` | Akış durumu ve 9 adım: konu, kesit, kaynak, senaryo, kontrol, ses (yalnız yapay ses seçiliyse), görüntü, üretim, teslim. İstemler `server/prompts/` |
+| `tools` | Ücretli araçlar: ElevenLabs; OpenAI, Google, FLUX, Runway. Seçim `meta.araclar`, anahtar `TOOL_KEY_*` |
 | `align` | Altyazı bölmelerini sesteki duraklamalarla eşler |
 | `styles`, `animate` | 99 stil + Çöp Adam (`server/kits/`), film kodu üretme, denetleme, çizme |
 | `projects`, `share` | Sahne planı, sürüm çakışması, SRT; projeyi `seed/projeler/` klasörüne yazma ve alma |
-| `stock`, `render`, `jobs` | Stok ve lisans kaydı; MP4; iş kuyruğu (şeritler: genel, video, ses, toplu, zeka, cizim) |
+| `stock`, `render`, `jobs` | Stok ve lisans kaydı; MP4; iş kuyruğu (şeritler: genel, video, ses, toplu, zeka, cizim, arac) |
 
 - **Yapay zekâ seçer, kod doğrular.** Yalnız verilen numaralardan seçer; saniye, alıntı, kaynak veya lisans yazamaz. Altyazı özgün sözle kelimesi kelimesine aynıdır.
 - Yapay zekânın aracı yoktur: dosya, komut ve internet kapalı. Film kodunu yapılandırılmış yanıt olarak döndürür, dosyayı stüdyo yazar. (Plandaki dosya araçlarından bilerek vazgeçildi.)
 - Film düzeltmeleri `[{eski, yeni}]` parçaları olarak istenir, dosya yeniden yazdırılmaz; en çok 4 tur.
 - Tam otomatikte de durulan yerler: kaynak uyuşmazlığı, ikinci gözün itirazı, bozuk çıktı, sınır.
+- Ücretli üretim her seferinde izin ister (`ask_paid`); "hep izin ver" seçeneği bilerek yoktur. Üretilen dosya izin kodu, model ve tarifin özetiyle saklanır; sürdürmede yeniden ödenmez.
+- Yapay ses `plan.voice` içindedir: süre ve sahne zamanları ona göredir, `origin` kayıttaki zamanları tutar. Yalnız `set_voice` ve `drop_voice` değiştirir. Yapay içerik video açıklamasında yazar.
+- Araç anahtarı yalnız servisin kendi adresine gider; dosya sunucusuna ve yönlendirmeye gitmez. `TOOL_TEST_ADDRESS` yalnız testler içindir ve yerel adres dışında yok sayılır.
 - Biten adımlar kalıcıdır; bir adım yenilenirse sonrakiler geçersiz olur. Yeniden açılışta **Sürdür**.
 - Claude CLI alt sürecinden `ANTHROPIC_API_KEY` çıkarılır, yoksa ücretli API'ye geçebilir. Panelden serbest komut yazılamaz.
 - `seed/` ve `share`: sohbet metni, anahtar veya yerel dosya yolu yazılmaz. Sohbet projesinde kelime aralığı ve özet durur. Kayıtlar numarayla değil `path` ile eşlenir.

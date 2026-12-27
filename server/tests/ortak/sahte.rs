@@ -23,6 +23,9 @@ pub fn answer(user: &str, schema: &Value, mode: &str) -> Value {
     } else if has("cekimler") {
         let n = user.matches("| FİKİR:").count();
         json!({"cekimler": [{"ilk": 1, "son": 1, "aramalar": ["rain"]}, {"ilk": 2, "son": n, "aramalar": ["rain"]}]})
+    } else if has("uretimler") {
+        let n = user.matches("| FİKİR:").count();
+        json!({"uretimler": (0..n.div_ceil(2)).map(|i| json!({"ilk": i * 2 + 1, "son": (i * 2 + 2).min(n), "tarif": format!("Rain falling on calm soil at dawn, soft light, shot {}", i + 1)})).collect::<Vec<_>>()})
     } else if has("secimler") {
         json!({"secimler": [{"cekim": 1, "secim": 1}, {"cekim": 2, "secim": 2}]})
     } else if has("sahneler") {

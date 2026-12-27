@@ -3,7 +3,7 @@ export type Scene = {
   kind: "speech" | "quote"; source_ref: string; verified: boolean;
   asset_id: number | null; asset_start: number; fit: "cover" | "contain";
 };
-export type Plan = { scenes: Scene[]; captions: boolean; dim: number; ambience_id: number | null; ambience_db: number };
+export type Plan = { scenes: Scene[]; captions: boolean; dim: number; ambience_id: number | null; ambience_db: number; voice?: { asset_id: number; duration: number; name: string } };
 export type Job<T = unknown> = {
   id: number; kind: string; status: "queued" | "running" | "done" | "failed" | "cancelled";
   progress: number; message: string; result: T | null;
@@ -35,10 +35,10 @@ export type StockItem = {
   thumb: string | null; duration: number | null; asset_id: number | null;
 };
 export type Provider = { id: string; name: string; ready: boolean; env: string | null; home: string };
-export type StepName = "konu" | "kesit" | "kaynak" | "senaryo" | "kontrol" | "goruntu" | "uretim" | "teslim";
+export type StepName = "konu" | "kesit" | "kaynak" | "senaryo" | "kontrol" | "ses" | "goruntu" | "uretim" | "teslim";
 export type StepConfig = { gate: boolean; note: string; connection: number | null };
-export type VisualConfig = { kind: "sor" | "sade" | "stok" | "karisik" | "kitaplik" | "animasyon"; style: string; list: string[] };
-export type FlowConfig = { steps: Partial<Record<StepName, StepConfig>>; visual: VisualConfig; access: string; source: string; target: number; stop_after: string };
+export type VisualConfig = { kind: "sor" | "sade" | "stok" | "karisik" | "kitaplik" | "animasyon" | "gorsel" | "video"; style: string; list: string[] };
+export type FlowConfig = { steps: Partial<Record<StepName, StepConfig>>; visual: VisualConfig; access: string; source: string; voice: string; target: number; stop_after: string };
 export type Flow = { id: number; name: string; builtin: string | null; config: FlowConfig };
 export type RunStatus = "suruyor" | "onay" | "durdu" | "iptal" | "bitti";
 export type RunRow = { id: number; flow_name: string; topic: string; status: RunStatus; step: StepName; message: string; project_id: number | null; updated: string; title: string | null; progress: number | null; job_message: string | null };
@@ -53,12 +53,16 @@ export type Connection = {
   month_input: number; month_output: number; month_cost: number; has_key: boolean; priced: boolean; program: string | null;
 };
 export type Access = { method: "cli" | "api" | "coklu" | "yerel"; single: number | null; order: number[]; paid_fallback: boolean };
-export type Settings = { access: Access; connections: Connection[]; presets: { name: string; protocol: string; address: string; model?: string }[]; stock: Provider[]; auto_download: boolean };
+export type Settings = { access: Access; connections: Connection[]; presets: { name: string; protocol: string; address: string; model?: string }[]; stock: Provider[]; auto_download: boolean; tools: Tool[] };
+export type ToolOption = { id: string; name: string; env: string; has_key: boolean; model: string; keys: string; price: string };
+/** Bir işin (ses, görsel, video) seçili ücretli aracı ve seçenekleri. */
+export type Tool = { kind: "ses" | "gorsel" | "video"; name: string; tool: string; tool_name: string; model: string; voice: string; voice_name: string; ready: boolean; options: ToolOption[] };
+export type Voice = { id: string; name: string; about: string; turkish: boolean; preview: string | null };
 export type Sounds = { free: number; folder: string; jobs: Job[]; groups: { source: Source; total: number; ready: number; seconds: number; bytes: number; missing_bytes: number; untold: number }[] };
 
-export const STEPS: [StepName, string][] = [["konu", "Konu"], ["kesit", "Kesit"], ["kaynak", "Kaynak"], ["senaryo", "Senaryo"], ["kontrol", "İkinci göz"], ["goruntu", "Görüntü"], ["uretim", "Video"], ["teslim", "Teslim"]];
+export const STEPS: [StepName, string][] = [["konu", "Konu"], ["kesit", "Kesit"], ["kaynak", "Kaynak"], ["senaryo", "Senaryo"], ["kontrol", "İkinci göz"], ["ses", "Ses"], ["goruntu", "Görüntü"], ["uretim", "Video"], ["teslim", "Teslim"]];
 export const RUN_STATUS: Record<RunStatus, string> = { suruyor: "Sürüyor", onay: "Sizi bekliyor", durdu: "Durdu", iptal: "İptal edildi", bitti: "Bitti" };
-export const VISUALS: [VisualConfig["kind"], string][] = [["animasyon", "Animasyon"], ["stok", "Doğa videoları (otomatik indirilir)"], ["sade", "Sade zemin"], ["karisik", "Doğa videosu, bulunamazsa sade zemin"], ["kitaplik", "Kendi kitaplığım"], ["sor", "Her seferinde sor"]];
+export const VISUALS: [VisualConfig["kind"], string][] = [["animasyon", "Animasyon"], ["stok", "Doğa videoları (otomatik indirilir)"], ["sade", "Sade zemin"], ["karisik", "Doğa videosu, bulunamazsa sade zemin"], ["kitaplik", "Kendi kitaplığım"], ["gorsel", "Yapay zekâ görselleri (ücretli)"], ["video", "Yapay zekâ videoları (ücretli)"], ["sor", "Her seferinde sor"]];
 
 export type Status = { recordings: number; ready: number; seconds: number; segments: number; encoder: string; providers: Provider[]; data: string };
 

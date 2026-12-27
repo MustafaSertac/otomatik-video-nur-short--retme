@@ -45,6 +45,17 @@ pub struct Scene {
     pub fit: Fit,
 }
 
+/// Yapay seslendirme. Varsa kayıttaki ses yerine bu çalınır, süre ve sahne zamanları buna göredir.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Voice {
+    pub asset_id: i64,
+    pub duration: f64,
+    pub name: String,
+    /// Sahnelerin kayıttaki başlangıcı ve tahmini olup olmadığı; özgün sese dönülünce kullanılır.
+    pub origin: Vec<(f64, bool)>,
+}
+
 fn yes() -> bool { true }
 fn dim() -> f64 { 0.25 }
 fn quiet() -> f64 { -24.0 }
@@ -61,10 +72,12 @@ pub struct Plan {
     pub ambience_id: Option<i64>,
     #[serde(default = "quiet")]
     pub ambience_db: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice: Option<Voice>,
 }
 
 impl Plan {
-    pub fn new(scenes: Vec<Scene>) -> Self { Plan { scenes, captions: true, dim: dim(), ambience_id: None, ambience_db: quiet() } }
+    pub fn new(scenes: Vec<Scene>) -> Self { Plan { scenes, captions: true, dim: dim(), ambience_id: None, ambience_db: quiet(), voice: None } }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -231,7 +244,7 @@ pub fn get(id: i64) -> Result<Project> {
         FROM projects p JOIN recordings r ON r.id=p.recording_id WHERE p.id=$1", &[&id])?.ok_or_else(|| missing!("Proje bulunamadı."))?;
     row["plan"] = serde_json::from_str(row["plan"].as_str().unwrap_or("null"))?;
     let mut project: Project = serde_json::from_value(row)?;
-    project.duration = round3(project.end - project.start);
+    project.duration = project.plan.voice.as_ref().map_or(round3(project.end - project.start), |v| v.duration);
     project.draft = is_draft(&project.plan);
     Ok(project)
 }
@@ -260,14 +273,47 @@ pub fn listing() -> Result<Vec<Value>> {
         FROM projects p JOIN recordings r ON r.id=p.recording_id ORDER BY p.updated DESC, p.id DESC LIMIT 200"), &[])?.into_iter().map(with_film).collect())
 }
 
+/// Sahnelere yeni başlangıç zamanları verir.
+fn retime(scenes: &mut [Scene], starts: &[(f64, bool)], duration: f64) {
+    for i in 0..scenes.len() {
+        (scenes[i].start_sec, scenes[i].estimated) = starts[i];
+        scenes[i].end_sec = starts.get(i + 1).map_or(duration, |s| s.0);
+    }
+}
+
+/// Projeyi yapay sesle eşler. `starts`: sahne başlangıçları ve tahmini olup olmadığı.
+pub fn set_voice(p: &Project, asset_id: i64, name: &str, duration: f64, starts: &[(f64, bool)]) -> Result<()> {
+    if starts.len() != p.plan.scenes.len() { return Err(invalid!("Sahneler seslendirmeden sonra değişti. Seslendirme adımını yeniden yapın.")); }
+    let mut plan = p.plan.clone();
+    let origin = match plan.voice.take() { Some(v) if v.origin.len() == starts.len() => v.origin, _ => plan.scenes.iter().map(|s| (s.start_sec, s.estimated)).collect() };
+    retime(&mut plan.scenes, starts, duration);
+    plan.voice = Some(Voice { asset_id, duration, name: name.into(), origin });
+    write(p, &check(plan, duration)?)
+}
+
+/// Yapay sesi kaldırır; sahneler kayıttaki zamanlarına döner. Sahne sayısı değiştiyse sesten yeniden kurulur.
+pub fn drop_voice(p: &Project) -> Result<()> {
+    let mut plan = p.plan.clone();
+    let Some(voice) = plan.voice.take() else { return Ok(()) };
+    let length = round3(p.end - p.start);
+    if voice.origin.len() == plan.scenes.len() { retime(&mut plan.scenes, &voice.origin, length); } else { plan.scenes = autoplan(p.recording_id, p.start, p.end)?.scenes; }
+    write(p, &check(plan, length)?)
+}
+
+fn write(p: &Project, plan: &Plan) -> Result<()> {
+    if db::execute("UPDATE projects SET plan=$1,version=version+1,updated=CURRENT_TIMESTAMP WHERE id=$2 AND version=$3", &[&serde_json::to_string(plan)?, &p.id, &p.version])? == 0 { return Err(Error::Conflict("Proje bu arada değişti. Yeniden deneyin.".into())); }
+    Ok(())
+}
+
 /// Planı kaydeder. Aralık değişirse sahneler yeni sesten kurulur.
 pub fn save(id: i64, version: i32, title: &str, start: f64, end: f64, plan: Plan) -> Result<Project> {
     let old = get(id)?;
     let (start, end) = range(old.recording_id, start, end)?;
     let plan = if (start, end) != (old.start, old.end) {
-        Plan { scenes: autoplan(old.recording_id, start, end)?.scenes, ..plan }
+        Plan { scenes: autoplan(old.recording_id, start, end)?.scenes, voice: None, ..plan }
     } else {
-        check(plan, old.duration)?
+        // Yapay ses buradan değiştirilemez; set_voice ve drop_voice kullanılır.
+        check(Plan { voice: old.plan.voice.clone(), ..plan }, old.duration)?
     };
     let wanted: BTreeSet<i64> = plan.scenes.iter().filter_map(|s| s.asset_id).chain(plan.ambience_id).collect();
     let known: HashMap<i64, String> = db::conn()?.query("SELECT id,kind FROM assets WHERE id=ANY($1)", &[&wanted.iter().copied().collect::<Vec<_>>()])?
@@ -300,7 +346,9 @@ pub fn shotlist(p: &Project) -> Value {
 }
 
 pub fn credits(p: &Project) -> Result<String> {
-    let mut lines = vec![p.title.clone(), format!("Ses: {}", p.recording_title)];
+    let mut lines = vec![p.title.clone()];
+    if let Some(v) = &p.plan.voice { lines.push(format!("Ses: yapay zekâ seslendirmesi ({})", v.name)); }
+    lines.push(format!("{}: {}", if p.plan.voice.is_some() { "Sözün kaynağı" } else { "Ses" }, p.recording_title));
     if !p.recording_credit.is_empty() { lines.push(p.recording_credit.clone()); }
     lines.push(String::new());
     let mut sources: Vec<&str> = Vec::new();
@@ -313,7 +361,7 @@ pub fn credits(p: &Project) -> Result<String> {
         lines.push(String::new());
     }
     let mut ids: Vec<i64> = Vec::new();
-    for id in p.plan.scenes.iter().filter_map(|s| s.asset_id).chain(p.plan.ambience_id) {
+    for id in p.plan.scenes.iter().filter_map(|s| s.asset_id).chain(p.plan.ambience_id).chain(p.plan.voice.as_ref().map(|v| v.asset_id)) {
         if !ids.contains(&id) { ids.push(id); }
     }
     if !ids.is_empty() { lines.push("Görüntü ve ses".into()); }

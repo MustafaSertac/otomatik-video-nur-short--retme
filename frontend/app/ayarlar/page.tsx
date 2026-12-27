@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Key } from "@/components/Key";
 import { SoundsPanel } from "@/components/SoundsPanel";
+import { ToolsPanel } from "@/components/ToolsPanel";
 import { api, message, number, type Access, type Connection, type Settings, type Used } from "@/lib/api";
 
 const METHODS: [Access["method"], string, string][] = [
@@ -10,20 +12,6 @@ const METHODS: [Access["method"], string, string][] = [
   ["yerel", "Yerel", "Bu bilgisayardaki model. Metin dışarı gitmez, küçük modellerde kalite düşebilir."],
 ];
 type Draft = Partial<Connection> & { name: string; protocol: string; address: string };
-
-function Key({ name, set, label, onSaved, word = "Anahtar" }: { name: string; set: boolean; label: string; onSaved: (s: Settings) => void; word?: string }) {
-  const [value, setValue] = useState("");
-  const [error, setError] = useState("");
-  async function save(next: string) { setError(""); try { onSaved(await api<Settings>("/settings/key", { method: "POST", json: { name, value: next } })); setValue(""); } catch (e) { setError(message(e)); } }
-  return (
-    <form className="row" onSubmit={(e) => { e.preventDefault(); void save(value); }}>
-      <label className="grow">{label}<input type={word === "Anahtar" ? "password" : "text"} autoComplete="off" value={value} onChange={(e) => setValue(e.target.value)} placeholder={set ? "Kayıtlı. Değiştirmek için yenisini yazın" : word === "Anahtar" ? "Anahtarı yapıştırın" : "ad@ornek.com"} /></label>
-      <button disabled={!value.trim()}>{word === "Anahtar" ? "Anahtarı kaydet" : "Kaydet"}</button>
-      {set && <button type="button" className="quiet" onClick={() => confirm("Kayıtlı bilgi silinsin mi?") && save("")}>Sil</button>}
-      {error && <p className="error" role="alert">{error}</p>}
-    </form>
-  );
-}
 
 function Link({ c, reload }: { c: Connection; reload: (s?: Settings) => void }) {
   const [draft, setDraft] = useState(c);
@@ -86,7 +74,7 @@ export default function SettingsPage() {
       <h1>Ayarlar</h1>
       {error && <p className="error" role="alert">{error}</p>}
       <section>
-        <fieldset><legend>Yapay zekâya nasıl erişmek istersiniz?</legend>
+        <fieldset><legend>Senaryoyu ve diğer adımları hangi yapay zekâ hazırlasın?</legend>
           <div className="methods">{METHODS.map(([key, label, text]) => <label key={key}><input type="radio" name="yontem" checked={access.method === key} onChange={() => set({ method: key, order: key === "coklu" && !order.length ? connections.map((c) => c.id) : order })} />{label}<span className="small">{text}</span></label>)}</div>
         </fieldset>
         {many && <><h3>Deneme sırası</h3>
@@ -105,6 +93,7 @@ export default function SettingsPage() {
           <p className="small muted">Anahtarı bağlantıyı ekledikten sonra girersiniz. Anahtarlar yalnız bu bilgisayardaki <code>.env</code> dosyasında durur.</p>
         </form>}
       </section>
+      <section id="araclar"><h2>Üretim araçları</h2><ToolsPanel tools={data.tools} onSaved={setData} /></section>
       <section id="indirme"><h2>Doğa videoları</h2>
         <label className="check"><input type="checkbox" checked={data.auto_download} onChange={async (e) => { setError(""); try { setData(await api<Settings>("/settings/downloads", { method: "POST", json: { auto: e.target.checked } })); } catch (x) { setError(message(x)); } }} />Doğa videolarını benim için otomatik indir</label>
         <p className="small muted">{data.auto_download ? "Açık: stüdyo bulduğu videoları sormadan indirir." : "Kapalı: stüdyo bulduğu videoları önce gösterir, siz izin verince indirir."}</p>

@@ -9,7 +9,7 @@ _Son güncelleme: 2026-12-27_
 - Sahne listesinden SRT üretimi
 - Kurulum, uygulama ve entegrasyon belgeleri
 - 14 bölümlük animasyon ve oynatıcı
-- Stüdyo: Rust arka uç, Next.js panel, çift tıkla açılan `baslat.cmd`. Rust testleri: 16 saf, uçtan uca stüdyo, 10 bölümlük akış, Redis'siz çalışma; hepsi geçiyor (2026-12-27)
+- Stüdyo: Rust arka uç, Next.js panel, çift tıkla açılan `baslat.cmd`. Rust testleri: 16 saf, uçtan uca stüdyo, 10 bölümlük akış, 6 bölümlük ücretli araçlar, Redis'siz çalışma; hepsi geçiyor (2026-12-27)
 - Akışlar: 8 adım, dört erişim yöntemi, onay, konu listesi, sürdürme; biten videoyu revize etme ve yeniden üretme, önceki sürümler
 - Doğa videoları: Wikimedia kaynağı (iletişim adresi ister), izin ayarı, siteden elle indirip ekleme. Gerçek arama ve bir şelale videosunun indirilmesi denendi (2026-12-27)
 - Gerçek denemeler (Claude CLI, 2026-12-27): bir yarı otomatik ve iki konuluk tam otomatik çöp adam videosu tamamlandı, 32–49 sn. Kodlama 4–7 dk, film başına yaklaşık 80–120 bin belirteç. Su Mürekkebi stiliyle 61 sn'lik film: onay dışında 14 dk, 168 bin belirteç
@@ -20,11 +20,13 @@ _Son güncelleme: 2026-12-27_
 - Arama ölçümü, gerçek arşiv (661.353 cümle), indirme ve video üretimi sürerken: konu aramaları 16–96 ms, "bir" ve "ve" gibi en sık kelimeler en çok 284 ms
 - Önbellek ölçümü (ortanca): PostgreSQL 47 ms, Redis 10 ms, süreç belleği 6 ms. Redis durdurulduğunda arama sürdü; ilk istek 0,4 sn
 - 15 saniyelik deneme videosu işlemciyle 15 saniyede üretildi
+- Stüdyo'da ücretli üretim araçları: yapay ses, görsel ve video. Beş servisin biçimini taklit eden yerel sunucuyla test edildi, panelde baştan sona denendi (2026-12-27)
 - OpenBot paketi için üretim araçlarını seçtiren `ayarlar.html`; 375 ve 1200 piksel genişlikte tarayıcıda denendi
 - 8 Python testinin tamamı geçiyor (2026-12-27); `video-ekibi.zip` kaynaklarla eşleşiyor
 
 ## Doğrulanmamış
 
+- ElevenLabs, OpenAI, Google, FLUX ve Runway'in gerçek servisleriyle üretim (anahtar yok; istek biçimleri resmî belgelerden alındı)
 - Pexels ve Pixabay araması (API anahtarı yok); gerçek Claude, OpenAI ve Gemini API anahtarları (yalnız sahte sunucuyla denendi); NASA ve The Met'te gerçek arama denendi, gerçek indirme denenmedi
 - Ekran kartıyla kodlama (kurulu sürücü eski)
 - `ayarlar.html` mesajının gerçek OpenBot ajanlarıyla çalışması

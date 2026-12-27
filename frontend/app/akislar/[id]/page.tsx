@@ -11,7 +11,7 @@ import { active, api, clock, message, number, RUN_STATUS, STEPS, type Run, type 
 const TODO: Record<StepName, string> = {
   konu: "Aranacak ifadeler uygunsa onaylayın.", kesit: "Dinleyin ve videoda kullanılacak bölümü seçin.", kaynak: "Sözü kitapla karşılaştırıp onaylayın.",
   senaryo: "Okuyun, isterseniz üzerine yazarak düzeltin. Sözün kendisi değişmez.", kontrol: "İtirazları okuyup karar verin.",
-  goruntu: "Görüntü istediğiniz gibiyse onaylayın.", uretim: "Videoyu onaylayın.", teslim: "Videoyu izleyin. Değişmesini istediğiniz bir şey varsa Revize et düğmesine basın.",
+  ses: "Sesi dinleyin, uygunsa onaylayın.", goruntu: "Görüntü istediğiniz gibiyse onaylayın.", uretim: "Videoyu onaylayın.", teslim: "Videoyu izleyin. Değişmesini istediğiniz bir şey varsa Revize et düğmesine basın.",
 };
 
 type Panel = { run: Run; step: RunStep; pending: boolean; choice: Record<string, unknown>; setChoice: (value: Record<string, unknown>) => void; extra?: React.ReactNode };
@@ -74,6 +74,28 @@ function ClipInfo({ a, image }: { a: Clip; image?: string | null }) {
   );
 }
 
+/** Ücretli işten önce: neyin, hangi araçla üretileceği. */
+function Paid({ o, amount }: { o: { tool_name: string; model: string; price: string }; amount: string }) {
+  return <p>{o.tool_name} ({o.model}) ile <strong>{amount}</strong> üretilecek. Ücret {o.tool_name} hesabınızdan alınır; <a href={o.price} target="_blank" rel="noreferrer">güncel fiyatlara bakın</a>. İzin vermeden istek gönderilmez.</p>;
+}
+
+function Speech({ run, step }: Panel) {
+  const o = step.output;
+  if (!o) return null;
+  if (o.ask_paid) return <><Paid o={o} amount={`${number(o.letters)} harflik ses`} /><p className="small">Ses: {o.voice_name || o.voice}. Altyazı metni aynen okunur ve bunun için {o.tool_name} sunucusuna gönderilir. Videonun açıklamasında sesin yapay olduğu yazar.</p></>;
+  if (o.kind === "ozgun") return <p>Kayıttaki özgün ses kullanılıyor.</p>;
+  return (
+    <>
+      <p>Söz yapay sesle okundu: {o.name}, {Math.round(o.duration)} saniye.{o.estimated > 0 && ` ${o.estimated} altyazının zamanı tahmini; düzenleyicide kontrol edin.`}</p>
+      <audio className="wide" controls preload="metadata" src={`/api/assets/${o.asset_id}/file`} />
+      <p className="small"><Link href={`/projeler/${run.project_id}`}>Düzenleyicide aç</Link></p>
+    </>
+  );
+}
+
+type Shot = { first: number; last: number; prompt: string; seconds: number; asset_id?: number };
+const span = (a: { first: number; last: number }) => `Sahne ${a.first === a.last ? a.first : `${a.first}-${a.last}`}`;
+
 function Look({ run, step, pending, choice, setChoice }: Panel) {
   const o = step.output;
   const asked = (choice.visual as VisualConfig | undefined) ?? { ...run.config.visual, kind: "animasyon", style: "cop-adam", list: [] };
@@ -91,6 +113,29 @@ function Look({ run, step, pending, choice, setChoice }: Panel) {
   );
   if (o.library) return <p>Sahnelere kendi görüntülerinizi <Link href={`/projeler/${run.project_id}`}>düzenleyicide seçin</Link>, sonra bu sayfaya dönüp onaylayın.</p>;
   if (o.kind === "animasyon") return <><p>{o.name} stilinde örnek kareler. Alt bölüm altyazı için boş bırakıldı.</p><img className="frames" src={`/api/runs/${run.id}/frames?v=${encodeURIComponent(step.updated)}`} alt="Animasyonun zaman sırasıyla örnek kareleri" /></>;
+  if (o.ask_paid) {
+    const skip = (choice.skip as number[] | undefined) ?? [], picks = o.picks as Shot[], left = picks.filter((p) => !skip.includes(p.first));
+    const total = left.reduce((a, p) => a + p.seconds, 0);
+    return (
+      <fieldset disabled={!pending}>
+        <legend>Üretilecek {o.kind === "video" ? "videolar" : "görseller"}</legend>
+        <Paid o={o} amount={o.kind === "video" ? `${left.length} video, toplam ${total} saniye` : `${left.length} görsel`} />
+        <p className="small">İstemediğinizin işaretini kaldırın; o sahnede sade zemin kullanılır. Tarifler İngilizcedir, çünkü araçlar İngilizceyi daha iyi anlar.</p>
+        {picks.map((p) => <label key={p.first} className="choice"><input type="checkbox" checked={!skip.includes(p.first)} onChange={(e) => setChoice({ ...choice, skip: e.target.checked ? skip.filter((n) => n !== p.first) : [...skip, p.first] })} />
+          <div><strong>{span(p)}</strong>{p.seconds > 0 && <span className="small muted"> {p.seconds} saniye</span>}<p lang="en">{p.prompt}</p></div></label>)}
+      </fieldset>
+    );
+  }
+  if (o.made) return (
+    <>
+      <p className="small">{o.tool_name} ({o.model}) ile üretildi. Yayınlamadan önce her birine bakın; yapay zekâ yanlış veya uygunsuz ayrıntı çizebilir.</p>
+      {o.refused.length > 0 && <ul className="small">{o.refused.map((r: string) => <li key={r}>{r}</li>)}</ul>}
+      <ul className="grid wide">{(o.made as Shot[]).map((a) => <li key={a.first} className="card tall">
+        {o.kind === "video" ? <video controls muted preload="metadata" src={`/api/assets/${a.asset_id}/file`} /> : <img src={`/api/assets/${a.asset_id}/file`} alt={a.prompt} loading="lazy" />}
+        <strong>{span(a)}</strong></li>)}</ul>
+      <p className="actions small"><Link href={`/projeler/${run.project_id}`}>Düzenleyicide değiştir</Link></p>
+    </>
+  );
   if (o.ask_download) {
     const skip = (choice.skip as number[] | undefined) ?? [];
     return (
@@ -139,6 +184,7 @@ function Detail(p: Panel) {
     case "kaynak": return o ? <><p>{o.ref ? `Kaynak: ${o.ref}. ${o.checked ?? 0} cümle basılı sayfayla karşılaştırıldı.` : o.note}</p>{o.missing?.length > 0 && <><h3>Sayfada birebir bulunamayan cümleler</h3><ul className="small">{o.missing.map((m: string) => <li key={m}>{m}</li>)}</ul></>}</> : null;
     case "senaryo": return o ? <Script {...p} /> : null;
     case "kontrol": return o ? (o.ok ? <p>Başlık, açıklama ve sahneler özgün söze uygun bulundu.</p> : <ul className="small">{o.issues.map((i: { where: string; problem: string; fix: string }) => <li key={i.where + i.problem}><strong>{i.where}</strong>: {i.problem} Öneri: {i.fix}</li>)}</ul>) : null;
+    case "ses": return <Speech {...p} />;
     case "goruntu": return <Look {...p} />;
     case "uretim": return o ? <p>Video üretildi: {Math.round(o.duration)} saniye.</p> : null;
     case "teslim": return <Delivery {...p} />;
@@ -168,6 +214,7 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
   const shown = open ?? run.step;
   const step = run.steps.find((s) => s.step === shown);
   const pending = run.status === "onay" && run.step === shown;
+  const skipped = Array.isArray(choice.skip) && choice.skip.length === step?.output?.picks?.length;
   const needsStyle = shown === "goruntu" && step?.output?.suggest && !choice.style;
 
   async function act(path: string, body?: unknown) {
@@ -186,7 +233,7 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
       <h1>{run.topic}</h1>
       <p><span className={`state ${run.status}`}>{RUN_STATUS[run.status]}</span> <span className="muted small">{run.flow_name}</span></p>
       <ol className="steps">
-        {STEPS.map(([key, label]) => {
+        {STEPS.filter(([key]) => key !== "ses" || run.config.voice).map(([key, label]) => {
           const s = run.steps.find((x) => x.step === key);
           return <li key={key}><button type="button" className={s?.status ?? ""} disabled={!s} aria-pressed={shown === key} onClick={() => { setOpen(key); setNote(""); }}><strong>{label}</strong><span>{s?.status === "onay" ? "bekliyor" : s?.status === "hata" ? "durdu" : s?.status === "suruyor" ? "sürüyor" : s?.seconds ? `${Math.max(1, Math.round(s.seconds))} sn` : ""}</span></button></li>;
         })}
@@ -202,9 +249,13 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
           <Detail run={run} step={step} pending={pending} choice={choice} setChoice={setChoice} extra={run.status !== "suruyor" && (again
             ? <Again key={again} runId={run.id} mode={again} onStart={take} onClose={() => setAgain(null)} />
             : <p className="actions"><button type="button" onClick={() => setAgain("revize")}>Revize et</button><button type="button" onClick={() => setAgain("yeni")}>Yeniden üret</button></p>)} />
-          {pending && <p className="actions decide"><button type="button" className="primary" disabled={busy || needsStyle} onClick={() => act(`/steps/${shown}/approve`, { version: run.version, choice })}>{shown === "teslim" ? "Videoyu onayla" : step.output?.ask_download ? "İzin ver ve indir" : "Onayla ve sürdür"}</button>
+          {pending && <p className="actions decide"><button type="button" className="primary" disabled={busy || needsStyle} onClick={() => act(`/steps/${shown}/approve`, { version: run.version, choice })}>{shown === "teslim" ? "Videoyu onayla" : step.output?.ask_download ? "İzin ver ve indir" : step.output?.ask_paid ? (skipped ? "Üretmeden sürdür" : "İzin ver ve üret") : "Onayla ve sürdür"}</button>
+            {shown === "ses" && step.output?.ask_paid && <button type="button" disabled={busy} onClick={() => act("/steps/ses/approve", { version: run.version, choice: { original: true } })}>Özgün sesle sürdür</button>}
             <button type="button" className="quiet" disabled={busy} onClick={() => act("/cancel")}>Üretimi iptal et</button></p>}
-          {run.status !== "suruyor" && step.status !== "suruyor" && !["kaynak", "uretim", "teslim"].includes(shown) && (
+          {run.status !== "suruyor" && shown === "ses" && step.output && !(pending && step.output.ask_paid) && (
+            <p className="actions"><button type="button" disabled={busy} onClick={() => act("/steps/ses/redo", { version: run.version, note: "" })}>Sesi yeniden üret</button> <span className="small muted">Önce izniniz istenir. Görüntü ve video adımları da yenilenir. Başka bir ses için önce <Link href="/ayarlar#araclar">Ayarlar</Link> sayfasından seçin.</span></p>
+          )}
+          {run.status !== "suruyor" && step.status !== "suruyor" && !["kaynak", "ses", "uretim", "teslim"].includes(shown) && (
             <details className="panel">
               <summary>{shown === "kesit" ? "Başka öner" : "Notla yeniden yap"}</summary>
               <label>Ne değişsin?<textarea rows={3} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} placeholder={shown === "goruntu" ? "3. sahnede kişi daha büyük olsun" : "Daha kısa ve bir benzetme içeren bir yer olsun"} /></label>
@@ -216,7 +267,7 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
       )}
       <details className="panel small">
         <summary>Kullanım: {number(tokens)} belirteç{cost > 0 && `, ${number(Math.round(cost * 100) / 100)} dolar`}</summary>
-        <table className="words"><tbody>{run.steps.flatMap((s) => s.used.map((u, i) => <tr key={`${s.step}-${i}`}><td>{STEPS.find(([k]) => k === s.step)?.[1]}</td><td>{u.connection}, {u.model}</td><td>{number(u.input)} giriş, {number(u.output)} çıkış, {Math.round(u.seconds)} sn</td></tr>))}</tbody></table>
+        <table className="words"><tbody>{run.steps.flatMap((s) => s.used.map((u, i) => <tr key={`${s.step}-${i}`}><td>{STEPS.find(([k]) => k === s.step)?.[1]}</td><td>{u.connection}, {u.model}</td><td>{u.input + u.output > 0 && `${number(u.input)} giriş, ${number(u.output)} çıkış, `}{Math.round(u.seconds)} sn</td></tr>))}</tbody></table>
         {run.status !== "suruyor" && <button type="button" className="quiet" onClick={remove}>Üretim kaydını sil</button>}
       </details>
     </div>
