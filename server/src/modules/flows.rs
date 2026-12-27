@@ -253,20 +253,30 @@ pub fn approve(id: i64, step: &str, version: i32, choice: &Value) -> Result<Valu
     view(id)
 }
 
+/// Projesi silinen üretimin sahneleri de gitmiştir; sonraki adımlar yerine senaryodan başlanır.
+fn begin<'a>(run: &Run, step: &'a str) -> &'a str {
+    let at = |name: &str| STEPS.iter().position(|s| *s == name);
+    if run.project_id.is_none() && at(step) > at("senaryo") { "senaryo" } else { step }
+}
+
 /// Bir adımı, istenirse notla, yeniden yapar. Sonraki adımlar geçersiz olur.
 /// `choice.visual` görüntü tercihini değiştirir, `choice.fresh` çizimi eskisinden değil baştan başlatır.
+/// Animasyon stili değişirse çizim her durumda baştan başlar.
 pub fn redo(id: i64, step: &str, version: i32, note: &str, choice: &Value) -> Result<Value> {
     let run = guard(id, version)?;
     if run.status == "suruyor" { return Err(invalid!("Önce süren adımın bitmesini bekleyin veya iptal edin.")); }
     if db::one("SELECT 1 AS n FROM run_steps WHERE run_id=$1 AND step=$2", &[&id, &step])?.is_none() { return Err(invalid!("Bu adıma henüz gelinmedi.")); }
     if note.chars().count() > 2000 { return Err(invalid!("Not en çok 2000 harf olabilir.")); }
     let mut config = run.config.clone();
+    // Önerilenlerden kendiliğinden seçilen stil ayarda boş durur; revize aynı stilde sürsün.
+    if config.visual.kind == "animasyon" && config.visual.style.is_empty() { config.visual.style = run.output("goruntu")?["style"].as_str().unwrap_or("").into(); }
+    let style = config.visual.style.clone();
     if !choice["visual"].is_null() { config.visual = serde_json::from_value(choice["visual"].clone())?; config.check()?; steps::preflight(&config)?; }
     // Yarım kalan izin yeni öneriyi engellemesin.
     if ["ses", "goruntu"].contains(&step) { db::execute("UPDATE run_steps SET output=NULL WHERE run_id=$1 AND step=$2", &[&id, &step])?; }
-    if choice["fresh"] == true { super::animate::fresh(id)?; }
+    if choice["fresh"] == true || (config.visual.kind == "animasyon" && config.visual.style != style) { super::animate::fresh(id)?; }
     db::execute("UPDATE runs SET fixed=false,config=$2 WHERE id=$1", &[&id, &serde_json::to_string(&config)?])?;
-    enqueue(id, step, note.trim())?;
+    enqueue(id, begin(&run, step), note.trim())?;
     view(id)
 }
 
@@ -275,7 +285,7 @@ pub fn resume(id: i64, version: i32) -> Result<Value> {
     let run = guard(id, version)?;
     if !["durdu", "iptal"].contains(&run.status.as_str()) { return Err(invalid!("Bu üretim zaten sürüyor veya bitti.")); }
     let note: String = db::conn()?.query_opt("SELECT note FROM run_steps WHERE run_id=$1 AND step=$2", &[&id, &run.step])?.map_or(String::new(), |r| r.get(0));
-    enqueue(id, &run.step, &note)?;
+    enqueue(id, begin(&run, &run.step), &note)?;
     view(id)
 }
 

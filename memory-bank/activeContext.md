@@ -6,9 +6,11 @@ _Son güncelleme: 2026-12-27_
 
 Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor, video çıkıyor. Kullanım: [docs/studyo.md](../docs/studyo.md), [docs/akislar.md](../docs/akislar.md).
 
+Son eklenen: **Videolarım** listesinde küçük resimler (`render::thumb`, `/api/outputs/{dosya}/thumb`).
+
 ## Kararlar
 
-- Arka uç Rust (kullanıcı kararı). Eski Python sürümü `backend/` ve `studio.py` içinde karşılaştırma için duruyor; silmek için kullanıcıya sorulacak.
+- Arka uç ve depo araçları Rust (kullanıcı kararı). Eski Python sürümü `backend/` ve `studio.py` içinde karşılaştırma için duruyor; kullanıcı kalmasını istedi (2026-12-27).
 - Belirleyici olan sağlayıcı değil erişim yöntemi: CLI (varsayılan), tek API, çok yönlü, yerel.
 - Öncelik kolay kullanım (kullanıcı isteği). Yeni özellik eklerken açılış ekranı sade kalmalı.
 - Ses, görsel ve video için ücretli araçlar Stüdyo ayarlarından seçilir (kullanıcı isteği). Whisper, Sora ve Veo yok: Whisper kullanılmıyor, Sora kapatıldı, Veo da Gemini API'den kalktı (yerine Gemini Omni Flash).
@@ -21,9 +23,9 @@ Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor,
 
 ## Sıradaki adım
 
+- Yeni insan hareketiyle bir Çöp Adam ve bir kütüphane filmi üretip izle (yalnız eski film kodlarıyla denendi, yapay zekâ çağrılmadı).
 - Kullanıcı Ayarlar'a Wikimedia iletişim adresini yazınca indirmeyi bu kimlikle yeniden dene (yeni kimlikle henüz denenmedi).
 - Yerel Ollama modeliyle akışı bir kez dene.
-- Python `backend/` ve `studio.py` silinsin mi, kullanıcıya sor.
 - Pexels ve Pixabay kaynaklarını anahtar girilince dene.
 - Kullanıcı bir araç anahtarı girince Üretim araçlarını gerçek servisle, önce kısa bir seslendirmeyle dene.
 - README'deki v1.0.0 indirmeleri yeni ajan kurallarını içermiyor; yeni sürüm gerekir.

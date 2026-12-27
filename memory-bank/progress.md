@@ -9,10 +9,12 @@ _Son güncelleme: 2026-12-27_
 - Sahne listesinden SRT üretimi
 - Kurulum, uygulama ve entegrasyon belgeleri
 - 14 bölümlük animasyon ve oynatıcı
-- Stüdyo: Rust arka uç, Next.js panel, çift tıkla açılan `baslat.cmd`. Rust testleri: 16 saf, uçtan uca stüdyo, 10 bölümlük akış, 6 bölümlük ücretli araçlar, Redis'siz çalışma; hepsi geçiyor (2026-12-27)
-- Akışlar: 8 adım, dört erişim yöntemi, onay, konu listesi, sürdürme; biten videoyu revize etme ve yeniden üretme, önceki sürümler
+- Stüdyo: Rust arka uç, Next.js panel, çift tıkla açılan `baslat.cmd`. Stüdyo testleri: 17 saf, uçtan uca stüdyo, 11 bölümlük akış, 6 bölümlük ücretli araçlar, Redis'siz çalışma; hepsi geçiyor (2026-12-27)
+- Akışlar: 9 adım, dört erişim yöntemi, onay, konu listesi, sürdürme; biten videoyu revize etme ve yeniden üretme (ikisinde de görüntü ve animasyon stili değişebilir), önceki sürümler
+- **Videolarım** listesinde küçük resimler: videonun 3. saniyesindeki kare ilk istekte çıkarılır, `outputs/` içinde `.thumb.jpg` olarak saklanır; eski videolarda da çalışır (2026-12-27)
 - Doğa videoları: Wikimedia kaynağı (iletişim adresi ister), izin ayarı, siteden elle indirip ekleme. Gerçek arama ve bir şelale videosunun indirilmesi denendi (2026-12-27)
 - Gerçek denemeler (Claude CLI, 2026-12-27): bir yarı otomatik ve iki konuluk tam otomatik çöp adam videosu tamamlandı, 32–49 sn. Kodlama 4–7 dk, film başına yaklaşık 80–120 bin belirteç. Su Mürekkebi stiliyle 61 sn'lik film: onay dışında 14 dk, 168 bin belirteç
+- Doğal insan hareketi: planlı adımlar, gövde ağırlığı, sırayla yerleşen eklemler, art arda kare denetimi. Eski dört Çöp Adam filminin koduyla ölçüldü: basan ayağın kayması film 1'de 1.768 pikselden 15'e, film 6'da 1.860'tan 0'a indi (2026-12-27)
 - Altyazı zamanlaması: ilk videonun elle bulunan 12 sınırının 12'si ±0,3 sn içinde
 - Yeni bilgisayar denemesi: boş veritabanı ve boş ses alanıyla seed yüklendi, kayıt indirildi
 - Stil denetimi: 99 örnekten 72'si bu bilgisayarda kare çizdi (eksik yazı tiplerinin yerine sistem yazı tipiyle). 27'si denenemedi: örnekleri depoda bulunmayan görsel, veri veya sayfa istiyor. Çizim motoru hatası görülmedi
@@ -22,11 +24,12 @@ _Son güncelleme: 2026-12-27_
 - 15 saniyelik deneme videosu işlemciyle 15 saniyede üretildi
 - Stüdyo'da ücretli üretim araçları: yapay ses, görsel ve video. Beş servisin biçimini taklit eden yerel sunucuyla test edildi, panelde baştan sona denendi (2026-12-27)
 - OpenBot paketi için üretim araçlarını seçtiren `ayarlar.html`; 375 ve 1200 piksel genişlikte tarayıcıda denendi
-- 8 Python testinin tamamı geçiyor (2026-12-27); `video-ekibi.zip` kaynaklarla eşleşiyor
+- Depo araçları Python'dan Rust'a çevrildi (`tools/`, `arac`). ZIP, SRT ve `akis.html` eski Python çıktısıyla bayt bayt aynı, animasyon gözle aynı (SSIM 0,963). 9 test geçiyor (2026-12-27)
 
 ## Doğrulanmamış
 
 - ElevenLabs, OpenAI, Google, FLUX ve Runway'in gerçek servisleriyle üretim (anahtar yok; istek biçimleri resmî belgelerden alındı)
+- Yeni hareket kurallarıyla yapay zekânın yazdığı film; kütüphane stillerinde `hareket.js` kullanımı
 - Pexels ve Pixabay araması (API anahtarı yok); gerçek Claude, OpenAI ve Gemini API anahtarları (yalnız sahte sunucuyla denendi); NASA ve The Met'te gerçek arama denendi, gerçek indirme denenmedi
 - Ekran kartıyla kodlama (kurulu sürücü eski)
 - `ayarlar.html` mesajının gerçek OpenBot ajanlarıyla çalışması
@@ -38,5 +41,4 @@ _Son güncelleme: 2026-12-27_
 - Kitap seslerinin lisansı iki veri kümesinde farklı yazıyor (CC BY 4.0 ve ticari olmayan); sohbetlerde lisans yok. Ticari yayından önce netleşmeli.
 - 99 stilin çoğu gerçek filmde denenmedi; galeride "Henüz denenmedi" yazar. Üç stil görsel üreten servis ister ve kilitlidir.
 - Animasyonlarda müzik ve efekt sesi yok.
-- `tools/animate.py` için test yok; Windows'a özgü sorunları [techContext.md](techContext.md) içinde.
 - `SKILL.md` ile profil `description` uyumu yalnız üretim ayarı kuralları için test ediliyor.

@@ -195,9 +195,12 @@ async fn upload(mut form: Multipart) -> Result<(StatusCode, Json<Value>)> {
 
 #[derive(Deserialize)]
 struct Output { download: Option<String> }
+/// Adı yalnız klasörde gerçekten bulunan dosyalarla eşleştirir; başka klasöre çıkılamaz.
+fn known(name: &str) -> Result<PathBuf> {
+    Ok(std::fs::read_dir(config::outputs())?.flatten().find(|e| e.file_name().to_string_lossy() == name).ok_or_else(|| missing!("Çıktı bulunamadı."))?.path())
+}
 async fn output(Path(name): Path<String>, Params(p): Params<Output>, request: Request) -> Result<Response> {
-    let known = std::fs::read_dir(config::outputs())?.flatten().find(|e| e.file_name().to_string_lossy() == name).ok_or_else(|| missing!("Çıktı bulunamadı."))?;
-    send(known.path(), p.download.is_some_and(|d| d == "true"), request).await
+    send(known(&name)?, p.download.is_some_and(|d| d == "true"), request).await
 }
 
 #[derive(Deserialize)]
@@ -279,6 +282,7 @@ pub fn router() -> Router {
         .route("/api/jobs/{id}", get(async |Path(id): Path<i64>| reply(move || jobs::get(id)).await))
         .route("/api/jobs/{id}/cancel", post(async |Path(id): Path<i64>| reply(move || jobs::cancel(id)).await))
         .route("/api/outputs/{name}", get(output))
+        .route("/api/outputs/{name}/thumb", get(async |Path(name): Path<String>, request: Request| send(run(move || render::thumb(&known(&name)?)).await?, false, request).await))
         .merge(flow_routes())
         .fallback(async || missing!("Adres bulunamadı."))
         .layer(axum::middleware::from_fn(local_only))

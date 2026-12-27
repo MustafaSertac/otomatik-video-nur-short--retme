@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Progress } from "@/components/Progress";
-import { api, message, VISUALS, watch, type Job, type Settings, type Styles, type Tool, type VisualConfig } from "@/lib/api";
+import { api, message, VISUALS, watch, type Job, type Run, type Settings, type Styles, type Tool, type VisualConfig } from "@/lib/api";
 
 const TIME: Partial<Record<VisualConfig["kind"], string>> = {
   sade: "Yaklaşık 2 dakika sürer.", stok: "Söze uygun gerçek görüntüler (su, orman, gökyüzü, yağmur) aranır. İndirmeden önce size sorulur; Ayarlar sayfasında otomatik indirmeye izin verebilirsiniz.", karisik: "Yaklaşık 3 dakika sürer. Seçilen görüntüler bilgisayarınıza indirilir.",
@@ -14,6 +14,12 @@ export function ToolNote({ tool }: { tool?: Tool }) {
   return tool.ready
     ? <p className="small muted">{tool.tool_name} ile üretilir ve hesabınızdan ücret alınır. Üretmeden önce ne üretileceği gösterilir ve izniniz istenir. <Link href="/ayarlar#araclar">Aracı değiştir</Link></p>
     : <p className="small">Önce <Link href="/ayarlar#araclar">Ayarlar sayfasında</Link> {tool.name.toLocaleLowerCase("tr")} aracını hazırlayın: {tool.tool_name} için {tool.options.find((o) => o.id === tool.tool)?.has_key ? "bir ses seçin" : "anahtarınızı girin"}.</p>;
+}
+
+/** Üretimin şu anki görüntüsü. Önerilenlerden kendiliğinden seçilen stil ayarda değil, adımın çıktısında durur. */
+export function currentLook(run: Run): VisualConfig {
+  const { kind, style } = run.config.visual;
+  return { kind, style: style || (kind === "animasyon" ? run.steps.find((s) => s.step === "goruntu")?.output?.style ?? "" : ""), list: [] };
 }
 
 /** Animasyon kütüphanesini bir kez kurar. */

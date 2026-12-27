@@ -6,7 +6,7 @@ use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Response};
 use axum::{Json, Router, routing::{get, post}};
 use serde_json::{Value, json};
-use studio::modules::{ai, stock, flows, jobs};
+use studio::modules::{ai, animate, stock, styles, flows, jobs};
 use studio::{db, http};
 
 mod ortak;
@@ -117,7 +117,7 @@ fn flows_end_to_end() {
     let f = Flow { api: &api, order };
 
     #[allow(clippy::type_complexity)]
-    let parts: [(&str, fn(&Flow, &str)); 10] = [("yarı otomatik", gated), ("indirme izni", permission), ("uydurma kesit", invented), ("sınır ve sürdürme", limit), ("iptal", cancelled), ("ikinci göz", second_eye),
+    let parts: [(&str, fn(&Flow, &str)); 11] = [("yarı otomatik", gated), ("stil değiştirme", restyle), ("indirme izni", permission), ("uydurma kesit", invented), ("sınır ve sürdürme", limit), ("iptal", cancelled), ("ikinci göz", second_eye),
         ("kapanış", restart), ("yöntemler", methods), ("anahtar", secrets), ("liste ve depo", sharing)];
     for (name, part) in parts {
         let began = Instant::now();
@@ -161,12 +161,71 @@ fn gated(f: &Flow, _: &str) {
     assert_eq!((names[0], names[1]), (&step(&r, "teslim")["output"]["file"], &first));
     assert_eq!(f.api.get("/api/projects").as_array().unwrap().iter().find(|x| x["id"] == r["project_id"]).map(|x| (&x["film"]["file"], &x["run_id"])), Some((names[0], &json!(id))));
     let r = f.act(&r, "/steps/teslim/approve", json!({}));
+    // Projesi silinmiş video yenilenirken senaryodan başlar.
+    db::execute("DELETE FROM projects WHERE id=$1", &[&r["project_id"].as_i64()]).unwrap();
+    let r = f.act(&f.view(id), "/steps/goruntu/redo", json!({}));
+    assert_eq!((r["status"].as_str(), r["step"].as_str()), (Some("onay"), Some("senaryo")), "{r}");
+    let r = f.act(&r, "/steps/senaryo/approve", json!({}));
+    let r = f.act(&r, "/steps/teslim/approve", json!({}));
     // Kullanılmış yer yeniden önerilmez; tam otomatik akış da durur.
     let again = f.wait(f.start("Tohum ve sabır", config(&[], "senaryo"))[0]);
     assert_eq!(again["status"], "onay", "{again}");
     assert!(again["message"].as_str().unwrap().contains("yeni bir yer"));
     f.clear(&again);
     f.clear(&r);
+}
+
+/// Revizede stil değişince çizim baştan başlar; aynı stilde yalnız düzeltilir. Çizim kütüphanesi sahtedir.
+fn restyle(f: &Flow, _: &str) {
+    let library = styles::library();
+    let render = library.join("core/render");
+    std::fs::create_dir_all(&render).unwrap();
+    for slug in ["watercolor", "impasto"] {
+        std::fs::create_dir_all(library.join("styles").join(slug)).unwrap();
+        std::fs::write(library.join("styles").join(slug).join("STYLE.md"), "kural").unwrap();
+    }
+    std::fs::write(render.join("page.mjs"), r#"import fs from 'fs'; import path from 'path';
+export const closeServer = () => {};
+export const openDemo = async dir => {
+  const sure = JSON.parse(fs.readFileSync(path.join(dir, 'veri.js'), 'utf8').replace(/^window.FILM = |;\s*$/g, '')).sure;
+  const shot = async o => { if (o?.path) fs.writeFileSync(o.path, 'x'); return Buffer.from('x'); };
+  const olcum = { ort: 50, sapma: 30, sahne: 5, bant: 1, g: [0] };
+  const page = { evaluate: async (_, t) => t === undefined ? sure : [], screenshot: shot };
+  const sade = { evaluate: async (_, a) => typeof a === 'string' ? olcum : undefined, locator: () => ({ screenshot: shot }) };
+  return { page, browser: { newPage: async () => sade, close: async () => {} } };
+};"#).unwrap();
+    make(&["-f", "lavfi", "-i", "color=c=teal:s=270x480:r=30:d=20", "-pix_fmt", "yuv420p"], &library.join("film.mp4"));
+    std::fs::write(render.join("video.mjs"), "import fs from 'fs'; fs.copyFileSync('film.mp4', process.argv[process.argv.indexOf('--out') + 1]);").unwrap();
+    std::fs::write(library.join(".studyo-kurulum"), styles::COMMIT).unwrap();
+
+    // Stil boş: önerilenlerden ilki kendiliğinden seçilir. Yeni stilin ilk filmi onay ister.
+    let mut wish = config(&[], "");
+    wish["visual"] = json!({"kind": "animasyon", "style": ""});
+    let r = f.wait(f.start("Tohum", wish)[0]);
+    let id = r["id"].as_i64().unwrap();
+    let state = |r: &Value| (r["status"].as_str().unwrap().to_string(), step(r, "goruntu")["output"]["style"].as_str().unwrap_or("").to_string());
+    let code = || std::fs::read_to_string(animate::folder(id).join("film.js")).unwrap();
+    assert_eq!(state(&r), ("onay".into(), "watercolor".into()), "{r}");
+    let r = f.act(&r, "/steps/goruntu/approve", json!({}));
+    assert_eq!(r["status"], "bitti", "{r}");
+    // Stil seçilmeden revize: aynı stil, yalnız düzeltme.
+    let r = f.act(&r, "/steps/goruntu/redo", json!({}));
+    assert_eq!((state(&r), &r["config"]["visual"]["style"]), (("bitti".into(), "watercolor".into()), &json!("watercolor")), "{r}");
+    assert!(code().starts_with("// düzeltildi"), "aynı stil baştan çizilmemeli");
+    // Yeni stil: eski kod kullanılmaz.
+    let r = f.act(&r, "/steps/goruntu/redo", json!({"visual": {"kind": "animasyon", "style": "impasto"}}));
+    assert_eq!(state(&r), ("onay".into(), "impasto".into()), "{r}");
+    assert!(code().starts_with("// baştan"), "yeni stil baştan çizilmeli");
+    let r = f.act(&r, "/steps/goruntu/approve", json!({}));
+    // Eski stile aynı notla dönüş de yeni film üretir; önceki sürümler kalır.
+    let r = f.act(&r, "/steps/goruntu/redo", json!({"visual": {"kind": "animasyon", "style": "watercolor"}}));
+    assert_eq!(state(&r), ("bitti".into(), "watercolor".into()), "{r}");
+    assert!(code().starts_with("// baştan"));
+    assert_eq!(r["films"].as_array().unwrap().len(), 4, "{r}");
+    let films = db::one("SELECT count(DISTINCT asset_id)::int AS n FROM films WHERE run_id=$1", &[&id]).unwrap().unwrap();
+    assert_eq!(films["n"], 4, "her sürüm kendi filmini kullanmalı");
+    f.clear(&r);
+    std::fs::remove_dir_all(&library).unwrap();
 }
 
 /// Doğa videoları izin verilmeden inmez; işareti kaldırılan inmez; izin kalıcı olunca sorulmaz.

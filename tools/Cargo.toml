@@ -1,0 +1,18 @@
+[package]
+name = "arac"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+ab_glyph = "0.2.33"
+crc32fast = "1.5.6"
+dejavu = "2.37.0"
+hex = "0.4.3"
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+sha2 = "0.11.3"
+tiny-skia = "0.12.0"
+
+[dev-dependencies]
+regex = "1.13.2"
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2"] }

@@ -54,10 +54,10 @@ ElevenLabs için ayrıca **Sesleri getir** düğmesine basıp bir ses seçin. So
 
 Biten videonun yanında ve **Videolarım** listesinde iki düğme vardır:
 
-- **Revize et:** neresinin değişeceğini seçip isteğinizi yazın ("3. sahnede kişi daha büyük olsun"). Çizimde yalnız istenen yer düzeltilir.
-- **Yeniden üret:** aynı sözü başka bir stille baştan çizdirir veya aynı konuda başka bir söz bulur.
+- **Revize et:** neresinin değişeceğini seçip isteğinizi yazın ("3. sahnede kişi daha büyük olsun"). Stil aynı kalırsa çizimde yalnız istenen yer düzeltilir. İsterseniz aynı yerden görüntüyü veya animasyon stilini değiştirin; stil değişince not yazmak gerekmez ve bütün sahneler baştan çizilir.
+- **Yeniden üret:** aynı sözü, seçtiğiniz görüntü ve stille baştan çizdirir veya aynı konuda başka bir söz bulur.
 
-Önceki video silinmez, **Önceki sürümler** altında kalır. Üretim sürerken beklediği bir adımı da not yazıp yeniden yaptırabilirsiniz; sonraki adımlar yenilenir. Stüdyo kapanırsa **Sürdür** ile kaldığı adımdan devam eder. Video hiçbir yere yüklenmez.
+Önceki video silinmez, **Önceki sürümler** altında kalır. Üretim sürerken beklediği bir adımı da not yazıp yeniden yaptırabilir, **Görüntü** adımında stili değiştirebilirsiniz; sonraki adımlar yenilenir. Stüdyo kapanırsa **Sürdür** ile kaldığı adımdan devam eder. Video hiçbir yere yüklenmez.
 
 ## Yapay zekâya erişim
 
@@ -81,6 +81,7 @@ Biten videonun yanında ve **Videolarım** listesinde iki düğme vardır:
 **Çöp Adam** hazır setle çizilir ve hızlıdır. [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) kütüphanesinden 99 stil daha vardır; bunlarda yapay zekâ filmi baştan kodlar, süre ve kullanım belirgin biçimde artar.
 
 - Yapay zekâ yalnız çizim kodunu yazar; dosya, komut ve internet erişimi yoktur. Kareleri stüdyo çizip denetler, en çok 4 tur düzelttirir.
+- İnsan yürüyüşünü stüdyonun hazır hesabı (`server/kits/hareket.js`) planlar: basan ayak yerde kaymaz, kişi durunca ayaklarını toplar. Yapay zekâ, hareketin yoğun olduğu 4 anın art arda karelerine de bakar. Eski videolar kendiliğinden değişmez; yeniden üretmek gerekir.
 - Ekranda yalnız sözde geçen kelimeler yazılabilir. Peygamberler, sahabeler ve kutsal kişiler çizdirilmez.
 - Görsel üreten servis isteyen 3 stil kilitlidir. "Henüz denenmedi" yazan stiller bu bilgisayarda film üretmemiştir.
 - Altyazı koyu zeminde beyaz, açık zeminde koyu yazılır.
