@@ -1,0 +1,17 @@
+# OpenBot Video Ekibi
+
+Projenin hafızası `memory-bank/` klasöründedir. Aşağıdaki dosyalar her oturumda yüklenir:
+
+@memory-bank/projectbrief.md
+@memory-bank/systemPatterns.md
+@memory-bank/techContext.md
+@memory-bank/activeContext.md
+@memory-bank/progress.md
+
+Kullanıcı akışı veya belgelerle ilgili işlerde `memory-bank/productContext.md` dosyasını da oku.
+
+## Çalışma kuralları
+
+- Anlamlı bir iş bitince `memory-bank/activeContext.md` ve `memory-bank/progress.md` dosyalarını güncelle. Kapsam, yapı veya araçlar değiştiyse ilgili diğer dosyaları da güncelle.
+- `SKILL.md` veya `openbot-transfer.json` değişirse `tools/package.py` ile ZIP'i yeniden üret ve testleri çalıştır.
+- Depo herkese açık. Parola, API anahtarı, kişisel bilgi veya özel ders içeriği yazma.
