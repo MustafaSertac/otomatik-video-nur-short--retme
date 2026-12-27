@@ -6,6 +6,8 @@ _Son güncelleme: 2026-12-27_
 
 Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor, video çıkıyor. Kullanım: [docs/studyo.md](../docs/studyo.md), [docs/akislar.md](../docs/akislar.md).
 
+Son eklenen: **Videolarım** listesinde küçük resimler (`render::thumb`, `/api/outputs/{dosya}/thumb`).
+
 ## Kararlar
 
 - Arka uç Rust (kullanıcı kararı). Eski Python sürümü `backend/` ve `studio.py` içinde karşılaştırma için duruyor; silmek için kullanıcıya sorulacak.

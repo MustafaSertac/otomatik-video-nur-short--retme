@@ -240,6 +240,16 @@ fn rendering(api: &Api, root: &Path) {
     assert!(std::fs::read_to_string(config::outputs().join(job["result"]["credits"].as_str().unwrap())).unwrap().contains("CC0"));
     let part = api.send(Request::get(format!("/api/outputs/{file}")).header("host", "localhost").header("range", "bytes=0-9").body(Body::empty()).unwrap());
     assert_eq!((part.0.as_u16(), part.2.len()), (206, 10));
+    let thumb = |name: &str| api.send(Request::get(format!("/api/outputs/{name}/thumb")).header("host", "localhost").body(Body::empty()).unwrap());
+    let first = thumb(file);
+    assert_eq!((first.0.as_u16(), first.1["content-type"].to_str().unwrap(), &first.2[..2]), (200, "image/jpeg", &[0xff, 0xd8][..]));
+    let saved = config::outputs().join(file).with_extension("thumb.jpg");
+    let info = ffmpeg::probe(&saved).unwrap();
+    assert_eq!((info.width, info.height), (Some(270), Some(480)));
+    let made = saved.metadata().unwrap().modified().unwrap();
+    assert_eq!(thumb(file).2, first.2);
+    assert_eq!(saved.metadata().unwrap().modified().unwrap(), made, "küçük resim yeniden çıkarıldı");
+    assert_eq!((thumb("yok.mp4").0.as_u16(), thumb(job["result"]["srt"].as_str().unwrap()).0.as_u16()), (404, 400));
     assert_eq!(api.call("DELETE", &format!("/api/assets/{}", ids[0]), None).0, 400);
     p["plan"]["scenes"][2]["source_ref"] = json!("Örnek eser, s. 1");
     p["plan"]["scenes"][2]["verified"] = json!(true);

@@ -249,6 +249,12 @@ pub fn approve(id: i64, step: &str, version: i32, choice: &Value) -> Result<Valu
     view(id)
 }
 
+/// Projesi silinen üretimin sahneleri de gitmiştir; sonraki adımlar yerine senaryodan başlanır.
+fn begin<'a>(run: &Run, step: &'a str) -> &'a str {
+    let at = |name: &str| STEPS.iter().position(|s| *s == name);
+    if run.project_id.is_none() && at(step) > at("senaryo") { "senaryo" } else { step }
+}
+
 /// Bir adımı, istenirse notla, yeniden yapar. Sonraki adımlar geçersiz olur.
 /// `choice.visual` görüntü tercihini değiştirir, `choice.fresh` çizimi eskisinden değil baştan başlatır.
 pub fn redo(id: i64, step: &str, version: i32, note: &str, choice: &Value) -> Result<Value> {
@@ -262,7 +268,7 @@ pub fn redo(id: i64, step: &str, version: i32, note: &str, choice: &Value) -> Re
     if step == "goruntu" { db::execute("UPDATE run_steps SET output=NULL WHERE run_id=$1 AND step=$2", &[&id, &step])?; }
     if choice["fresh"] == true { super::animate::fresh(id)?; }
     db::execute("UPDATE runs SET fixed=false,config=$2 WHERE id=$1", &[&id, &serde_json::to_string(&config)?])?;
-    enqueue(id, step, note.trim())?;
+    enqueue(id, begin(&run, step), note.trim())?;
     view(id)
 }
 
@@ -271,7 +277,7 @@ pub fn resume(id: i64, version: i32) -> Result<Value> {
     let run = guard(id, version)?;
     if !["durdu", "iptal"].contains(&run.status.as_str()) { return Err(invalid!("Bu üretim zaten sürüyor veya bitti.")); }
     let note: String = db::conn()?.query_opt("SELECT note FROM run_steps WHERE run_id=$1 AND step=$2", &[&id, &run.step])?.map_or(String::new(), |r| r.get(0));
-    enqueue(id, &run.step, &note)?;
+    enqueue(id, begin(&run, &run.step), &note)?;
     view(id)
 }
 

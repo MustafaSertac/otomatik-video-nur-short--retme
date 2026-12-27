@@ -45,7 +45,10 @@ export default function Projects() {
       <ul className="list films">
         {rows?.map((row) => (
           <li key={row.id}>
-            <Link href={`/projeler/${row.id}`}><strong>{row.title}</strong><span className="muted small">{row.recording_title}, {clock(row.duration)}{row.film ? "" : ", henüz video yok"}</span></Link>
+            <Link href={`/projeler/${row.id}`}>
+              {row.film ? <img src={`/api/outputs/${encodeURIComponent(row.film.file)}/thumb`} alt="" loading="lazy" /> : <span className="none" />}
+              <span><strong>{row.title}</strong><span className="muted small">{row.recording_title}, {clock(row.duration)}{row.film ? "" : ", henüz video yok"}</span></span>
+            </Link>
             {row.film && <><button type="button" onClick={() => toggle(row.id, "izle")} aria-expanded={is(row.id, "izle")}>{is(row.id, "izle") ? "Kapat" : "İzle"}</button>
               <a className="button" href={`/api/outputs/${encodeURIComponent(row.film.file)}?download=true`} aria-label={`${row.title} videosunu indir`}>İndir</a>
               {row.run_id ? <><button type="button" onClick={() => toggle(row.id, "revize")} aria-expanded={is(row.id, "revize")}>Revize et</button><button type="button" onClick={() => toggle(row.id, "yeni")} aria-expanded={is(row.id, "yeni")}>Yeniden üret</button></>
