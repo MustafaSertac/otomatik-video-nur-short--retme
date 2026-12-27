@@ -98,6 +98,11 @@ pub fn foreign(texts: &[String], material: &str) -> Vec<String> {
     texts.iter().filter(|t| t.split_whitespace().count() > 4 || fold(t).split(|c: char| !is_word(c)).any(|w| !w.is_empty() && !near(w))).cloned().collect()
 }
 
+/// Hata film kodundan değil çizim araçlarından mı? Kod düzeltmek bunu gidermez.
+pub fn setup_error(text: &str) -> bool {
+    ["headless browser for playwright", "browserType.launch", "ERR_MODULE_NOT_FOUND", "Program başlatılamadı"].iter().any(|s| text.contains(s))
+}
+
 struct Report { problems: Vec<String>, slowest: f64 }
 
 /// Örnek kareleri çizer ve ölçer.
@@ -109,10 +114,12 @@ fn inspect(dir: &Path, p: &Project, material: &str, job: &Job) -> Result<Report>
     for s in &p.plan.scenes { let l = s.end_sec - s.start_sec; times.push(s.start_sec + l * 0.35); if l > 2.2 { times.push(s.start_sec + l * 0.85); } }
     let list = times.iter().map(|t| format!("{t:.2}")).collect::<Vec<_>>().join(",");
     for old in ["denetim.json", "hareket.png"] { let _ = std::fs::remove_file(dir.join(old)); }
-    let mut command = ffmpeg::command("node");
+    let mut command = styles::node();
     command.arg(&script).arg(styles::library()).arg(dir).arg(list);
     if let Err(e) = ffmpeg::wait(&mut command, 300, &|| job.cancelled(), &|_| {}) {
         if matches!(e, Error::Cancelled) { return Err(e); }
+        // Yapay zekâya gönderilmez; yoksa bütün turlar boşa harcanır.
+        if setup_error(&e.to_string()) { return Err(invalid!("Çizim aracı çalışmadı, sorun film kodunda değil: {e}")); }
         return Ok(Report { problems: vec![format!("Sayfa çalışmadı: {e}")], slowest: 0.0 });
     }
     let r: Value = serde_json::from_str(&std::fs::read_to_string(dir.join("denetim.json"))?)?;
@@ -145,7 +152,7 @@ pub fn make(run: &Run, project: i64, job: &Job, used: &mut Vec<Used>) -> Result<
         slug = list[0]["slug"].as_str().unwrap_or(OWN).into();
     }
     styles::known(&slug)?;
-    if !styles::installed() { styles::install(job)?; }
+    styles::install(job)?;
     let (own, dir, style) = (slug == OWN, folder(run.id), styles::find(&slug)?);
     let extra = run.output("senaryo")?;
     let material = format!("{} {} {} {}", p.title, p.plan.scenes.iter().map(|s| s.text.as_str()).collect::<Vec<_>>().join(" "),
@@ -259,6 +266,7 @@ pub fn film(run: &Run, visual: &Value, job: &Job) -> Result<()> {
     if !p.plan.scenes.iter().all(|s| data.contains(&format!("\"bas\":{}", json!(s.start_sec)))) { return Err(invalid!("Sahne zamanları karelerden sonra değişti. Görüntü adımını yeniden yapın.")); }
     if let Some(row) = db::conn()?.query_opt("SELECT id,file FROM assets WHERE provider='animasyon' AND provider_id=$1", &[&print])?
         && config::assets().join(row.get::<_, &str>(1)).is_file() { return attach(&p, row.get(0)); }
+    styles::install(job)?;
     let began = Instant::now();
     let slow = visual["frame_ms"].as_f64().unwrap_or(100.0);
     // Ağır stillerde 15 kare; MP4 yine 30 karedir, her kare iki kez görünür.
@@ -268,7 +276,7 @@ pub fn film(run: &Run, visual: &Value, job: &Job) -> Result<()> {
     let _ = std::fs::remove_file(&target);
     let mut path: Vec<PathBuf> = ffmpeg::EXE.parent().map(Path::to_path_buf).into_iter().collect();
     path.extend(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()));
-    let mut command = ffmpeg::command("node");
+    let mut command = styles::node();
     command.arg("core/render/video.mjs").arg(&dir).args(["--size", "1080x1920", "--fps", &fps.to_string(), "--workers", &workers.to_string(), "--out"]).arg(&target)
         .env("PATH", std::env::join_paths(path).map_err(|e| Error::Internal(e.to_string()))?).current_dir(styles::library());
     let done = std::sync::Mutex::new([0f64; 8]);

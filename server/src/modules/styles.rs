@@ -39,6 +39,21 @@ pub fn library() -> PathBuf {
     if path.is_absolute() { path } else { config::ROOT.join(path) }
 }
 pub fn installed() -> bool { std::fs::read_to_string(library().join(".studyo-kurulum")).is_ok_and(|t| t.trim() == COMMIT) }
+/// Çizim tarayıcısı kütüphanenin yanında durur. Kullanıcı klasöründeki (AppData) kopya, mağaza uygulamasından
+/// kurulduysa yalnız o uygulamaya görünür; stüdyo başka yerden açılınca bulunamaz.
+fn browsers() -> PathBuf { library().join(".tarayici") }
+fn browser_ready() -> bool {
+    !config::key("PLAYWRIGHT_CHROME").is_empty() || std::fs::read_dir(browsers()).is_ok_and(|d| d.flatten()
+        .any(|e| e.file_name().to_string_lossy().starts_with("chromium_headless_shell-") && e.path().join("INSTALLATION_COMPLETE").is_file()))
+}
+/// Kütüphanenin tarayıcısını kullanan Node komutu.
+pub fn node() -> Command {
+    let mut command = ffmpeg::command("node");
+    command.env("PLAYWRIGHT_BROWSERS_PATH", browsers());
+    let chrome = config::key("PLAYWRIGHT_CHROME");
+    if !chrome.is_empty() { command.env("PLAYWRIGHT_CHROME", chrome); }
+    command
+}
 /// Stilin ilk başarılı filmi; sonraki filmler çizim parçalarını buradan alır.
 pub fn kit(slug: &str) -> PathBuf { config::DATA.join("setler").join(slug).join("film.js") }
 
@@ -72,10 +87,16 @@ fn step(command: &mut Command, label: &str, job: &Job) -> Result<()> {
     ffmpeg::wait(command, 900, &|| job.cancelled(), &|_| {}).map_err(|e| match e { Error::Cancelled => e, e => invalid!("{label} tamamlanamadı: {e}") }).map(|_| ())
 }
 
-/// Kütüphaneyi sabit sürümle kurar (yaklaşık 150 MB) ve çizim tarayıcısını hazırlar.
+fn install_browser(job: &Job) -> Result<()> {
+    if browser_ready() { return Ok(()); }
+    job.update(0.05, "Çizim tarayıcısı hazırlanıyor");
+    step(node().args(["node_modules/playwright-core/cli.js", "install", "chromium-headless-shell"]).current_dir(library()), "Tarayıcı kurulumu", job)
+}
+
+/// Kütüphaneyi sabit sürümle kurar (yaklaşık 150 MB) ve çizim tarayıcısını hazırlar. Eksik olanı tamamlar, kuruluysa beklemez.
 pub fn install(job: &Job) -> Result<Value> {
     let (folder, mark) = (library(), library().join(".studyo-kurulum"));
-    if installed() { return Ok(json!({"installed": true})); }
+    if installed() { install_browser(job)?; return Ok(json!({"installed": true})); }
     let git = |args: &[&str]| { let mut c = ffmpeg::command("git"); c.args(args).env("MSYS_NO_PATHCONV", "1").env("GIT_TERMINAL_PROMPT", "0").current_dir(&folder); c };
     std::fs::create_dir_all(&folder)?;
     if !folder.join(".git").is_dir() {
@@ -90,8 +111,7 @@ pub fn install(job: &Job) -> Result<Value> {
     job.update(0.6, "Çizim paketleri kuruluyor");
     let npm = if cfg!(windows) { "npm.cmd" } else { "npm" };
     step(ffmpeg::command(npm).args(["ci", "--silent", "--no-audit", "--no-fund"]).current_dir(&folder), "Paket kurulumu", job)?;
-    job.update(0.8, "Çizim tarayıcısı hazırlanıyor");
-    step(ffmpeg::command("node").args(["node_modules/playwright-core/cli.js", "install", "chromium-headless-shell"]).current_dir(&folder), "Tarayıcı kurulumu", job)?;
+    install_browser(job)?;
     std::fs::write(mark, COMMIT)?;
     Ok(json!({"installed": true}))
 }

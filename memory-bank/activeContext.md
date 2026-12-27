@@ -6,7 +6,9 @@ _Son güncelleme: 2026-12-27_
 
 Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor, video çıkıyor. Kullanım: [docs/studyo.md](../docs/studyo.md), [docs/akislar.md](../docs/akislar.md).
 
-Son eklenen: **Videolarım** listesinde küçük resimler (`render::thumb`, `/api/outputs/{dosya}/thumb`).
+Son düzeltme: “Animasyon 4 turda düzelmedi … headless browser is not installed” hatası. Çizim tarayıcısı artık kütüphane klasöründe; eksikse kendiliğinden kurulur.
+
+Önceki ekleme: **Videolarım** listesinde küçük resimler (`render::thumb`, `/api/outputs/{dosya}/thumb`).
 
 ## Kararlar
 
