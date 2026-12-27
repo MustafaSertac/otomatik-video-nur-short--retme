@@ -29,7 +29,9 @@ Her geçişte proje kodu ve sürüm taşınır. Kaynak değişirse eski doğrula
 
 `shotlist.json`: `id` 1'den sıralı; `start_sec` / `end_sec` film zamanı; sahneler boşluksuz ve çakışmasız; son sahne `duration_sec` ile biter; her sahne tek altyazıdır. `tools/subtitles.py` bunları denetler.
 
-## Üretim ayarları
+## Üretim ayarları (OpenBot paketi)
+
+Stüdyo'nun Ayarlar ekranından (`frontend/app/ayarlar`) ayrıdır; ikisi veri paylaşmaz.
 
 `ayarlar.html` tek dosyadır; sunucu ve dış kaynak kullanmaz. Seçeneklerin tek kaynağı içindeki `catalog` JSON bloğudur. Çıktı: Video'ya yapıştırılan mesaj veya `uretim-ayarlari.json` (`ses`, `dokum`, `gorsel`, `video`, `senaryo`; değerler görünen adlardır, "Diğer" serbest metindir).
 
@@ -37,6 +39,40 @@ Her geçişte proje kodu ve sürüm taşınır. Kaynak değişirse eski doğrula
 - Ayar izin sayılmaz. Araç bağlı değilse ajan bildirir, sormadan başkasına geçmez.
 - OpenBot'un `settings` alanı kullanılmaz, `null` kalır. Senaryo seçimi ajanın modelini değiştirmez; kullanıcı Model ekranından seçer.
 - Seçeneklerde sürüm numarası yok; markalar kalıcı, sürümler sık değişiyor. Sora kapatıldığı için yok.
+
+## Stüdyo
+
+`frontend/` (Next.js, 3000) → `/api/*` → `server/src/http.rs` (Rust, axum, 8000) → `server/src/modules/`:
+
+| Modül | Görev |
+| --- | --- |
+| `archive`, `transcripts`, `books` | Döküm okuma, cümle ve sayfa araması, kesit önerisi |
+| `hub`, `seed` | Ses ve sohbet metnini indirme, MinIO; `seed/` üretme ve yükleme |
+| `ai`, `settings` | Bağlantılar, `ask`, harcama sınırı; `.env` anahtarları |
+| `flows`, `steps` | Akış durumu ve 8 adım: konu, kesit, kaynak, senaryo, kontrol, görüntü, üretim, teslim. İstemler `server/prompts/` |
+| `align` | Altyazı bölmelerini sesteki duraklamalarla eşler |
+| `styles`, `animate` | 99 stil + Çöp Adam (`server/kits/`), film kodu üretme, denetleme, çizme |
+| `projects`, `share` | Sahne planı, sürüm çakışması, SRT; projeyi `seed/projeler/` klasörüne yazma ve alma |
+| `stock`, `render`, `jobs` | Stok ve lisans kaydı; MP4; iş kuyruğu (şeritler: genel, video, ses, toplu, zeka, cizim) |
+
+- **Yapay zekâ seçer, kod doğrular.** Yalnız verilen numaralardan seçer; saniye, alıntı, kaynak veya lisans yazamaz. Altyazı özgün sözle kelimesi kelimesine aynıdır.
+- Yapay zekânın aracı yoktur: dosya, komut ve internet kapalı. Film kodunu yapılandırılmış yanıt olarak döndürür, dosyayı stüdyo yazar. (Plandaki dosya araçlarından bilerek vazgeçildi.)
+- Film düzeltmeleri `[{eski, yeni}]` parçaları olarak istenir, dosya yeniden yazdırılmaz; en çok 4 tur.
+- Tam otomatikte de durulan yerler: kaynak uyuşmazlığı, ikinci gözün itirazı, bozuk çıktı, sınır.
+- Biten adımlar kalıcıdır; bir adım yenilenirse sonrakiler geçersiz olur. Yeniden açılışta **Sürdür**.
+- Claude CLI alt sürecinden `ANTHROPIC_API_KEY` çıkarılır, yoksa ücretli API'ye geçebilir. Panelden serbest komut yazılamaz.
+- `seed/` ve `share`: sohbet metni, anahtar veya yerel dosya yolu yazılmaz. Sohbet projesinde kelime aralığı ve özet durur. Kayıtlar numarayla değil `path` ile eşlenir.
+- Projenin videoları `projects::films` ile bulunur (`jobs` ve eski kayıtlar için `run_steps`). Revize ve yeniden üretme (`flows::redo`) önceki videoyu silmez; `fresh` çizimi eskisinden değil baştan başlatır.
+- Altyazı rengi `render::light_band` ile zeminin parlaklığına göre seçilir.
+- Yalnız animasyon `cizim` şeridini bekler; sade ve stok görüntü beklemez.
+- Doğrulanmamış alıntı varsa çıktı TASLAK damgalıdır; metin veya kaynak değişince doğrulama düşer.
+- Her görüntünün lisans kaydı vardır. İndirme yalnız kullanıcı seçince, akışta izin verince veya otomatik indirme ayarı açıkken (`meta.indirme`, ilk değer kapalı) izinli adreslerden yapılır. Ne arandığı, site ve lisans kullanıcıya gösterilir. Doğa videoları Wikimedia'dan gelir; ayrıntı [stockSources.md](stockSources.md).
+- API yalnız yerel adrese yanıt verir; hata iletilerine adres veya anahtar yazılmaz.
+- Arama: `tsv` sütunu uygulamada üretilir (`archive`), GIN ile bulunur. En çok 5.000 aday puanlanır.
+- Önbellek (`cache.rs`): süreç belleği (30 sn) → Redis (1 saat) → PostgreSQL. Dizini değiştiren kod commit'ten sonra geçersiz kılar. Redis yoksa arama sürer; Redis'te kalıcı veri veya kuyruk yoktur.
+- `segments.gap=1`: bu cümlenin önünde arşivde olmayan bölüm var; otomatik kesit bu sınırı geçmez.
+- `recordings.ready=0`: dizinde var, sesi inmedi. Özeti tutmayan ses hazır sayılmaz.
+- Testler geçici veritabanı ve klasör kurar; gerçek veriye, `.env` dosyasına dokunmaz.
 
 ## Animasyon
 

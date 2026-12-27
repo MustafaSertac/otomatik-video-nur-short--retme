@@ -3,3 +3,6 @@
 *.gif binary
 *.png binary
 *.mp4 binary
+*.jpg binary
+*.gz binary
+*.cmd text eol=crlf

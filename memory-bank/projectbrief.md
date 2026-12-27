@@ -7,12 +7,13 @@
 - OpenBot aktarım ZIP'i: standart, Codex ve Antigravity sürümleri
 - Ajan talimatları (`agents/`) ve profilleri (`openbot-transfer.json`)
 - Paketleme ve altyazı araçları, örnek proje, Türkçe belgeler
-- Üretim araçlarını seçtiren ayarlar sayfası (`ayarlar.html`)
+- OpenBot ajanlarının üretim araçlarını seçtiren ayarlar sayfası (`ayarlar.html`)
+- Stüdyo: konudan veya seçilen sözden MP4 üreten yerel web paneli (`baslat.cmd`, `server/`, `frontend/`)
 - İş akışını anlatan 14 bölümlük animasyon ve oynatıcı
 
 ## Kapsam dışı
 
-Paket; hesap, API anahtarı, kitap arşivi, özel sohbet, zamanlanmış iş veya medya aracı içermez. MP4 üretimi, ajanın çalıştığı ortamdaki kurgu aracına bağlıdır.
+OpenBot paketi; hesap, API anahtarı, kitap arşivi, özel sohbet, zamanlanmış iş veya medya aracı içermez. Ajanların MP4 üretimi, çalıştıkları ortamdaki kurgu aracına bağlıdır. Stüdyo ise kendi FFmpeg'iyle üretir; animasyonu yapay zekânın yazdığı kodla çizer. Ses dökümü, fotoğraf benzeri görüntü üretimi ve yayınlama kapsamında değildir.
 
 ## Temel ilkeler
 

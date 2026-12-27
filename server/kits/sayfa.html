@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<!-- Film kodunu yapay zekâ yazar: yalnız yerel dosyalar açıktır, dışarı bağlanamaz. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' data: blob:; form-action 'none'; frame-src 'none'">
+<style>html,body{margin:0;background:#11252b;overflow:hidden}#film{position:relative;width:1080px;height:1920px;overflow:hidden}canvas{display:block}</style>
+<script>
+// Ekrana çizilen yazıları toplar; denetçi izinsiz metni bununla bulur.
+window.__yazi = new Set();
+for (const tur of [window.CanvasRenderingContext2D, window.OffscreenCanvasRenderingContext2D]) for (const ad of ['fillText', 'strokeText']) {
+  const eski = tur?.prototype[ad]; if (eski) tur.prototype[ad] = function (m, ...r) { window.__yazi.add(String(m)); return eski.call(this, m, ...r); };
+}
+</script>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="film"></div>
+<script src="veri.js"></script>
+<script type="module" src="film.js"></script>
+</body>
+</html>
