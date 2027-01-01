@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Sites } from "@/components/Sites";
-import { api, message, watch, type Asset, type Job, type Provider, type StockItem } from "@/lib/api";
+import { api, message, watch, type Asset, type Folder, type Job, type Provider, type StockItem } from "@/lib/api";
+import { pick, type Place } from "@/lib/library";
 
 type Props = { assets: Asset[]; selected: number | null; onPick: (id: number | null) => void; onAdded: (id: number) => Promise<void> };
 
@@ -14,6 +15,10 @@ export function MediaPicker({ assets, selected, onPick, onAdded }: Props) {
   const [busy, setBusy] = useState(false);
   const [job, setJob] = useState<{ key: string; job: Job } | null>(null);
   const [error, setError] = useState("");
+  const [folders, setFolders] = useState<Folder[]>([]);
+  const [place, setPlace] = useState<Place>("hepsi");
+  const [name, setName] = useState("");
+  useEffect(() => { api<Folder[]>("/folders").then(setFolders, (e) => setError(message(e))); }, []);
   useEffect(() => { api<{ providers: Provider[] }>("/status").then((s) => setProviders(s.providers), (e) => setError(message(e))); }, []);
   const provider = providers.find((p) => p.id === tab);
 
@@ -40,6 +45,7 @@ export function MediaPicker({ assets, selected, onPick, onAdded }: Props) {
 
   function open(id: string) { setTab(id); setItems(null); setError(""); }
   const visual = assets.filter((a) => a.kind !== "audio");
+  const shown = pick(visual, { place, query: name, kind: "", origin: "", order: "yeni" });
   return (
     <div className="picker">
       <div className="tabs" role="group" aria-label="Görüntü kaynağı">
@@ -47,12 +53,19 @@ export function MediaPicker({ assets, selected, onPick, onAdded }: Props) {
         {providers.map((p) => <button key={p.id} type="button" aria-pressed={tab === p.id} onClick={() => open(p.id)}>{p.name}</button>)}
         <button type="button" aria-pressed={tab === "site"} onClick={() => open("site")}>Siteden kendim indireyim</button>
       </div>
-      {tab === "site" && <Sites query={query} onDone={(a) => void onAdded(a.id)} />}
+      {tab === "site" && <Sites query={query} folders={folders} onDone={(a) => void onAdded(a.id)} />}
       {error && <p className="error" role="alert">{error}</p>}
+      {tab === "library" && visual.length > 0 && (
+        <div className="row">
+          {folders.length > 0 && <label>Klasör<select value={place} onChange={(e) => setPlace(["hepsi", "yok"].includes(e.target.value) ? (e.target.value as Place) : Number(e.target.value))}>
+            <option value="hepsi">Tüm dosyalar</option><option value="yok">Klasörsüz</option>{folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>}
+          <label>Kitaplıkta ara<input type="search" value={name} onChange={(e) => setName(e.target.value)} placeholder="Dosya adı" /></label>
+        </div>
+      )}
       {tab === "library" && (
         <ul className="grid">
           <li><button type="button" className="tile plain" aria-pressed={selected === null} onClick={() => onPick(null)}>Düz zemin</button></li>
-          {visual.map((a) => (
+          {shown.map((a) => (
             <li key={a.id}><button type="button" className="tile" aria-pressed={selected === a.id} onClick={() => onPick(a.id)} title={a.title}>
               <img src={`/api/assets/${a.id}/thumb`} alt={a.title} loading="lazy" /></button></li>
           ))}

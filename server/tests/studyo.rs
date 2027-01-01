@@ -39,7 +39,7 @@ fn studio_end_to_end() {
     let threads = jobs::start().unwrap();
 
     #[allow(clippy::type_complexity)]
-    let parts: [(&str, fn(&Api, &Path)); 13] = [("içe aktarma", import), ("arama", search), ("öneri", suggest), ("sürüm çakışması", conflict), ("stok indirme", stock_download),
+    let parts: [(&str, fn(&Api, &Path)); 14] = [("içe aktarma", import), ("arama", search), ("öneri", suggest), ("sürüm çakışması", conflict), ("stok indirme", stock_download), ("klasörler", folders),
         ("kitaplar", book_pages), ("önbellek", cached), ("taze durum", fresh_ready), ("yabancı adres", foreign), ("dışa aktarma", exports), ("kelime aralığı", words),
         ("sesler", audio_state), ("üretim", rendering)];
     for (name, part) in parts {
@@ -115,6 +115,45 @@ fn stock_download(_: &Api, root: &Path) {
     let before = count();
     for id in ["8", "9"] { assert!(stock::download_with(&open, "pexels", id, &Job::detached()).is_err()); }
     assert_eq!(count(), before);
+}
+
+fn folders(api: &Api, root: &Path) {
+    let image = root.join("indirilen.png");
+    make(&["-f", "lavfi", "-i", "testsrc=s=90x160", "-frames:v", "1"], &image);
+    let new = |name: &str| api.call("POST", "/api/folders", Some(json!({"name": name})));
+    let (status, water) = new("  Su   ve yağmur ");
+    assert_eq!((status.as_u16(), &water["name"]), (201, &json!("Su ve yağmur")));
+    assert_eq!((new("su ve YAĞMUR").0, new(" ").0), (400.try_into().unwrap(), 400.try_into().unwrap()));
+    let sky = new("Çöl").1;
+    assert_eq!(api.get("/api/folders").as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect::<Vec<_>>(), ["Çöl", "Su ve yağmur"]);
+    let rename = |name: &str| api.call("PUT", &format!("/api/folders/{}", sky["id"]), Some(json!({"name": name})));
+    assert_eq!((rename("Su ve Yağmur").0.as_u16(), rename("çöl").1["name"].clone()), (400, json!("çöl")));
+    // Klasöre yükleme; olmayan klasörde dosya da kalmaz.
+    let files = || std::fs::read_dir(config::assets()).unwrap().count();
+    let before = files();
+    assert_eq!(api.upload_to(&image, "999999").0, 404);
+    assert_eq!(files(), before);
+    let (status, mine) = api.upload_to(&image, &water["id"].to_string());
+    assert_eq!((status.as_u16(), &mine["folder_id"]), (201, &water["id"]));
+    let all = api.get("/api/assets");
+    let stock = all.as_array().unwrap().iter().find(|a| a["provider"] == "pexels").unwrap().clone();
+    assert!(stock["folder_id"].is_null());
+    let arrange = |to: Value| api.call("POST", "/api/assets/folder", Some(json!({"ids": [mine["id"], stock["id"]], "folder_id": to}))).0.as_u16();
+    let place = |id: &Value| api.get("/api/assets").as_array().unwrap().iter().find(|a| a["id"] == *id).unwrap()["folder_id"].clone();
+    assert_eq!((arrange(sky["id"].clone()), place(&mine["id"]), place(&stock["id"])), (204, sky["id"].clone(), sky["id"].clone()));
+    assert_eq!((arrange(json!(999999)), arrange(Value::Null), place(&mine["id"])), (404, 204, Value::Null));
+    // Stok dosyasının lisans kaydı elle değişmez, kullanıcının dosyasınınki değişir.
+    let edit = |id: &Value, title: &str| api.call("PUT", &format!("/api/assets/{id}"), Some(json!({"title": title, "credit": "Ben", "license": "Bana ait", "page_url": ""})));
+    let changed = edit(&stock["id"], "Yağan yağmur").1;
+    assert_eq!((&changed["title"], &changed["license"], &changed["credit"]), (&json!("Yağan yağmur"), &stock["license"], &stock["credit"]));
+    let changed = edit(&mine["id"], "Hat").1;
+    assert_eq!((&changed["title"], &changed["license"], &changed["credit"]), (&json!("Hat"), &json!("Bana ait"), &json!("Ben")));
+    assert_eq!(edit(&mine["id"], " ").0, 400);
+    // Klasör silinince dosya kalır.
+    assert_eq!(arrange(sky["id"].clone()), 204);
+    for f in [&water, &sky] { assert_eq!(api.call("DELETE", &format!("/api/folders/{}", f["id"]), None).0, 204); }
+    assert!(place(&mine["id"]).is_null() && api.get("/api/folders") == json!([]));
+    assert_eq!(api.call("DELETE", &format!("/api/assets/{}", mine["id"]), None).0, 204);
 }
 
 fn book_pages(api: &Api, _: &Path) {

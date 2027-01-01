@@ -79,6 +79,7 @@ Stüdyo'nun Ayarlar ekranından (`frontend/app/ayarlar`) ayrıdır; ikisi veri p
 - Claude CLI alt sürecinden `ANTHROPIC_API_KEY` çıkarılır, yoksa ücretli API'ye geçebilir. Panelden serbest komut yazılamaz.
 - `seed/` ve `share`: sohbet metni, anahtar veya yerel dosya yolu yazılmaz. Sohbet projesinde kelime aralığı ve özet durur. Kayıtlar numarayla değil `path` ile eşlenir.
 - Projenin videoları `projects::films` ile bulunur (`jobs` ve eski kayıtlar için `run_steps`). Revize ve yeniden üretme (`flows::redo`) önceki videoyu silmez; `fresh` çizimi eskisinden değil baştan başlatır. Animasyon stili değişirse çizim her durumda baştan başlar; stil belirtilmezse son filmin stili sürer.
+- Kitaplık klasörleri (`folders` tablosu, `assets.folder_id`) tek düzeydir ve yalnız görünümdür: dosya diskte taşınmaz, klasör silinince dosya kalır. Arama, süzme ve sıralama panelde yapılır (`frontend/lib/library.ts`). Kaynak ve lisans yalnız `provider='upload'` dosyalarda düzeltilir (`stock::edit`).
 - Altyazı rengi `render::light_band` ile zeminin parlaklığına göre seçilir.
 - Yalnız animasyon `cizim` şeridini bekler; sade ve stok görüntü beklemez. Şeritte en çok 4 film birlikte kodlanır; sayı `meta.film_sayisi` (`jobs::films`, ilk değer 2). Kare çizimi ve film çizimi `animate::drawing` kilidiyle tek tek yapılır. Film sahnelere bölünüp ayrı ajanlara verilmez: kişi ve stil tutarlılığı bozulur.
 - Doğrulanmamış alıntı varsa çıktı TASLAK damgalıdır; metin veya kaynak değişince doğrulama düşer.

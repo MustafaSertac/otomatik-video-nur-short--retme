@@ -60,6 +60,17 @@ NASA ve The Met'in İslam sanatı koleksiyonu anahtarsız çalışır. Wikimedia
 
 Dosya siz seçince, akışta izin verince veya otomatik indirme açıksa indirilir. Kaynak, üretici ve lisans bilgisi dosyayla saklanır. Mixkit, Coverr ve diğer sitelerden indirdiğiniz dosyaları **Görseller** ekranından ekleyin.
 
+### Görüntüleri düzenleme
+
+**Görseller → Görüntülerim** ekranında:
+
+- **Dosya ekle** ile veya dosyaları sayfaya sürükleyerek birden çok dosyayı birlikte ekleyin. Kaynak ve lisans hepsine yazılır. Açık olan klasör hazır seçili gelir.
+- Soldan **Yeni klasör** açın. Dosyayı klasörün adına sürükleyin ya da köşesindeki kutuyla seçip **Klasöre taşı** deyin; bir kerede birçok dosya taşınabilir.
+- Ada göre arayın; türe veya nereden geldiğine göre süzün; tarihe, ada veya süreye göre sıralayın. Sıralama seçiminiz hatırlanır.
+- **Düzenle** ile adı ve klasörü değiştirin. Kaynak ve lisans yalnız kendi eklediğiniz dosyalarda değişir.
+
+Klasörü kaldırmak içindeki dosyaları silmez. Klasörler yalnız stüdyoda görünür, dosyaların diskteki yeri değişmez. Sahneye görüntü seçerken de klasöre göre süzebilirsiniz.
+
 ## Dosyalar
 
 | Ne | Nerede |

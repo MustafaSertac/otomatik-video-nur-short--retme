@@ -84,9 +84,10 @@ impl Api {
         if let Some(t) = title { body["title"] = json!(t); }
         self.call("PUT", &format!("/api/projects/{}", p["id"]), Some(body))
     }
-    pub fn upload(&self, path: &Path) -> (StatusCode, Value) {
+    pub fn upload(&self, path: &Path) -> (StatusCode, Value) { self.upload_to(path, "") }
+    pub fn upload_to(&self, path: &Path, folder: &str) -> (StatusCode, Value) {
         let mut body = Vec::new();
-        for (k, v) in [("source", "Test"), ("license", "CC0")] { write!(body, "--sinir\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").unwrap(); }
+        for (k, v) in [("source", "Test"), ("license", "CC0"), ("folder_id", folder)] { write!(body, "--sinir\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").unwrap(); }
         write!(body, "--sinir\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{}\"\r\n\r\n", path.file_name().unwrap().to_string_lossy()).unwrap();
         body.extend(std::fs::read(path).unwrap());
         body.extend(b"\r\n--sinir--\r\n");

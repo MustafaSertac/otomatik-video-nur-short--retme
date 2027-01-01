@@ -170,6 +170,10 @@ fn attach(name: &str, kind: &str, body: String) -> Response {
 struct Stock { provider: String, #[serde(default)] q: String, page: Option<u32> }
 #[derive(Deserialize, Serialize)]
 struct Clip { provider: String, provider_id: String }
+#[derive(Deserialize)]
+struct FolderName { name: String }
+#[derive(Deserialize)]
+struct Arrange { ids: Vec<i64>, folder_id: Option<i64> }
 
 async fn upload(mut form: Multipart) -> Result<(StatusCode, Json<Value>)> {
     let bad = |_| invalid!("Dosya okunamadı.");
@@ -189,7 +193,8 @@ async fn upload(mut form: Multipart) -> Result<(StatusCode, Json<Value>)> {
     let (name, received) = file.ok_or_else(|| invalid!("Dosya seçin."))?;
     with(StatusCode::CREATED, move || {
         let value = |k: &str| fields.get(k).map(String::as_str).unwrap_or("");
-        Ok(serde_json::to_value(stock::upload(&name, &received, value("source"), value("license"), value("page_url"))?)?)
+        let folder = Some(value("folder_id")).filter(|f| !f.is_empty()).map(|f| f.parse().map_err(|_| invalid!("Klasör geçersiz."))).transpose()?;
+        Ok(serde_json::to_value(stock::upload(&name, &received, value("source"), value("license"), value("page_url"), folder)?)?)
     }).await
 }
 
@@ -286,7 +291,12 @@ pub fn router() -> Router {
         .route("/api/stock", get(async |Params(p): Params<Stock>| reply(move || stock::search(&p.provider, &p.q, p.page.unwrap_or(1).clamp(1, 20))).await)
             .post(async |Body(c): Body<Clip>| accepted(move || jobs::add("download", json!(c), None)).await))
         .route("/api/assets", get(async || reply(stock::assets).await).post(upload).layer(DefaultBodyLimit::max(1 << 30)))
-        .route("/api/assets/{id}", delete(async |Path(id): Path<i64>| empty(move || stock::remove(id)).await))
+        .route("/api/assets/{id}", delete(async |Path(id): Path<i64>| empty(move || stock::remove(id)).await)
+            .put(async |Path(id): Path<i64>, Body(e): Body<stock::Edit>| reply(move || stock::edit(id, &e)).await))
+        .route("/api/assets/folder", post(async |Body(a): Body<Arrange>| empty(move || stock::arrange(&a.ids, a.folder_id)).await))
+        .route("/api/folders", get(async || reply(stock::folders).await).post(async |Body(f): Body<FolderName>| with(StatusCode::CREATED, move || stock::save_folder(None, &f.name)).await))
+        .route("/api/folders/{id}", delete(async |Path(id): Path<i64>| empty(move || stock::remove_folder(id)).await)
+            .put(async |Path(id): Path<i64>, Body(f): Body<FolderName>| reply(move || stock::save_folder(Some(id), &f.name)).await))
         .route("/api/assets/{id}/file", get(async |Path(id): Path<i64>, request: Request| {
             send(run(move || Ok(config::assets().join(stock::asset(id)?.file))).await?, false, request).await }))
         .route("/api/assets/{id}/thumb", get(async |Path(id): Path<i64>, request: Request| send(run(move || stock::thumb_of(id)).await?, false, request).await))

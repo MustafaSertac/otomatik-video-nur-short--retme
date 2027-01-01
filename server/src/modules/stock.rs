@@ -352,6 +352,8 @@ pub struct Asset {
     pub width: Option<i32>,
     pub height: Option<i32>,
     pub duration: Option<f64>,
+    #[serde(default)]
+    pub folder_id: Option<i64>,
 }
 
 fn thumb(path: &Path) -> std::path::PathBuf { path.with_extension("thumb.jpg") }
@@ -369,10 +371,10 @@ pub fn register(path: &Path, record: &Asset) -> Result<i64> {
             ffmpeg::run(args!["-ss", at, "-i", path, "-frames:v", 1, "-vf", "scale=480:480:force_original_aspect_ratio=decrease", thumb(path)], Run::default())?;
         }
         let file = path.file_name().unwrap().to_string_lossy().into_owned();
-        Ok(db::conn()?.query_one("INSERT INTO assets(provider,provider_id,kind,title,author,page_url,license,license_url,credit,checked,file,width,height,duration)
-            VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,CURRENT_DATE::text,$10,$11,$12,$13) RETURNING id",
+        Ok(db::conn()?.query_one("INSERT INTO assets(provider,provider_id,kind,title,author,page_url,license,license_url,credit,checked,file,width,height,duration,folder_id)
+            VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,CURRENT_DATE::text,$10,$11,$12,$13,$14) RETURNING id",
             &[&record.provider, &record.provider_id, &kind, &head(&record.title, 300), &head(&record.author, 200), &record.page_url, &record.license,
-              &record.license_url, &head(&record.credit, 300), &file, &info.width, &info.height, &info.duration.filter(|_| kind != "image")])?.get(0))
+              &record.license_url, &head(&record.credit, 300), &file, &info.width, &info.height, &info.duration.filter(|_| kind != "image"), &record.folder_id])?.get(0))
     };
     work().inspect_err(|_| { let _ = std::fs::remove_file(path); let _ = std::fs::remove_file(thumb(path)); })
 }
@@ -445,23 +447,73 @@ pub fn kind_of(name: &str) -> Option<&'static str> {
     }
 }
 
-/// Geçici dosyayı kitaplığa taşır.
-pub fn upload(name: &str, received: &Path, source: &str, license: &str, page_url: &str) -> Result<Asset> {
-    let kind = kind_of(name).ok_or_else(|| invalid!("Desteklenen türler: MP4, MOV, WEBM, MKV, JPG, PNG, WEBP, MP3, WAV, M4A, OGG, FLAC."))?;
+fn origin(source: &str, license: &str, page_url: &str) -> Result<()> {
     if source.trim().is_empty() || license.trim().is_empty() { return Err(invalid!("Kaynak ve lisans bilgisini yazın.")); }
     if !page_url.is_empty() && !page_url.starts_with("http://") && !page_url.starts_with("https://") { return Err(invalid!("Kaynak adresi http veya https ile başlamalı.")); }
+    Ok(())
+}
+
+/// Geçici dosyayı kitaplığa taşır.
+pub fn upload(name: &str, received: &Path, source: &str, license: &str, page_url: &str, folder_id: Option<i64>) -> Result<Asset> {
+    let kind = kind_of(name).ok_or_else(|| invalid!("Desteklenen türler: MP4, MOV, WEBM, MKV, JPG, PNG, WEBP, MP3, WAV, M4A, OGG, FLAC."))?;
+    origin(source, license, page_url)?;
+    if let Some(id) = folder_id { folder(id)?; }
     let (file, ident) = (Path::new(name), uuid::Uuid::new_v4().simple().to_string());
     let path = config::assets().join(format!("{ident}.{}", file.extension().unwrap().to_string_lossy().to_lowercase()));
     std::fs::rename(received, &path)?;
     asset(register(&path, &Asset { provider: "upload".into(), provider_id: ident, kind: kind.into(), title: file.file_stem().unwrap_or_default().to_string_lossy().into(),
-                                   page_url: page_url.into(), license: head(license.trim(), 200), credit: source.trim().into(), ..Default::default() })?)
+                                   page_url: page_url.into(), license: head(license.trim(), 200), credit: source.trim().into(), folder_id, ..Default::default() })?)
 }
 
 pub fn asset(id: i64) -> Result<Asset> {
     Ok(serde_json::from_value(db::one("SELECT * FROM assets WHERE id=$1", &[&id])?.ok_or_else(|| missing!("Medya bulunamadı."))?)?)
 }
 pub fn thumb_of(id: i64) -> Result<std::path::PathBuf> { Ok(thumb(&config::assets().join(asset(id)?.file))) }
-pub fn assets() -> Result<Vec<Value>> { db::list("SELECT * FROM assets ORDER BY id DESC LIMIT 500", &[]) }
+pub fn assets() -> Result<Vec<Value>> { db::list("SELECT * FROM assets ORDER BY id DESC", &[]) }
+
+/// Kullanıcının değiştirebildiği bilgiler.
+#[derive(Deserialize)]
+pub struct Edit { pub title: String, pub credit: String, pub license: String, #[serde(default)] pub page_url: String }
+
+/// Adı her dosyada değişir. Kaynak ve lisans yalnız kullanıcının eklediği dosyada düzeltilir; diğerlerinde kayıt kaynaktan gelir.
+pub fn edit(id: i64, e: &Edit) -> Result<Asset> {
+    let title = crate::text::collapse(&e.title);
+    if title.is_empty() { return Err(invalid!("Dosyaya bir ad yazın.")); }
+    if asset(id)?.provider == "upload" {
+        origin(&e.credit, &e.license, &e.page_url)?;
+        db::execute("UPDATE assets SET credit=$2,license=$3,page_url=$4 WHERE id=$1", &[&id, &head(e.credit.trim(), 300), &head(e.license.trim(), 200), &e.page_url])?;
+    }
+    db::execute("UPDATE assets SET title=$2 WHERE id=$1", &[&id, &head(&title, 300)])?;
+    asset(id)
+}
+
+pub fn folders() -> Result<Vec<Value>> { db::list("SELECT id,name FROM folders ORDER BY name COLLATE \"tr-x-icu\"", &[]) }
+fn folder(id: i64) -> Result<Value> { db::one("SELECT id,name FROM folders WHERE id=$1", &[&id])?.ok_or_else(|| missing!("Klasör bulunamadı. Sayfayı yenileyin.")) }
+
+/// Yeni klasör açar (`id` yoksa) veya var olanın adını değiştirir. Büyük-küçük harf farkı aynı ad sayılır.
+pub fn save_folder(id: Option<i64>, name: &str) -> Result<Value> {
+    let name = head(&crate::text::collapse(name), 60);
+    if name.is_empty() { return Err(invalid!("Klasöre bir ad yazın.")); }
+    if let Some(id) = id { folder(id)?; }
+    let saved: i64 = db::write(|tx| {
+        let same = |r: &postgres::Row| r.get::<_, &str>(1).to_lowercase() == name.to_lowercase() && Some(r.get(0)) != id;
+        if tx.query("SELECT id,name FROM folders", &[])?.iter().any(same) { return Err(invalid!("“{name}” adında bir klasör zaten var.")); }
+        Ok(match id {
+            Some(id) => { tx.execute("UPDATE folders SET name=$2 WHERE id=$1", &[&id, &name])?; id }
+            None => tx.query_one("INSERT INTO folders(name) VALUES($1) RETURNING id", &[&name])?.get(0),
+        })
+    })?;
+    folder(saved)
+}
+
+/// Klasörü kaldırır; içindeki dosyalar klasörsüz kalır.
+pub fn remove_folder(id: i64) -> Result<()> { db::execute("DELETE FROM folders WHERE id=$1", &[&id]).map(|_| ()) }
+
+/// Dosyaları klasöre koyar; klasör verilmezse klasörden çıkarır.
+pub fn arrange(ids: &[i64], to: Option<i64>) -> Result<()> {
+    if let Some(id) = to { folder(id)?; }
+    db::execute("UPDATE assets SET folder_id=$2 WHERE id=ANY($1)", &[&ids, &to]).map(|_| ())
+}
 
 pub fn remove(id: i64) -> Result<()> {
     let item = asset(id)?;

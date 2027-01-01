@@ -6,7 +6,9 @@ _Son güncelleme: 2027-01-01_
 
 Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor, video çıkıyor. Kullanım: [docs/studyo.md](../docs/studyo.md), [docs/akislar.md](../docs/akislar.md).
 
-Son eklenen (kullanıcı isteği, kolay kurulum): yalnız Docker ile kurulum, `self-hosted/` ve [docs/docker.md](../docs/docker.md).
+Son eklenen (kullanıcı isteği, kolay kullanım): **Görüntülerim** ekranında klasörler, sıralama, süzme, toplu taşıma ve silme, birden çok dosyayı sürükleyerek ekleme, ad ve lisans düzeltme (`AssetCard.tsx`, `Upload.tsx`, `library.ts`).
+
+Ondan önce (kullanıcı isteği, kolay kurulum): yalnız Docker ile kurulum, `self-hosted/` ve [docs/docker.md](../docs/docker.md).
 
 Ondan önce (kullanıcı isteği): her sayfada **Geri** düğmesi (`frontend/components/Back.tsx`). Önceki sayfaya döner; geride stüdyo sayfası yoksa **Video yap** ekranını açar. O ekranda düğme görünmez.
 

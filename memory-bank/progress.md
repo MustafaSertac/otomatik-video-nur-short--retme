@@ -12,6 +12,7 @@ _Son güncelleme: 2027-01-01_
 - Stüdyo: Rust arka uç, Next.js panel, çift tıkla açılan `baslat.cmd`. Stüdyo testleri: 26 saf, uçtan uca stüdyo, 13 bölümlük akış, 6 bölümlük ücretli araçlar, Redis'siz çalışma; hepsi geçiyor (2027-01-01)
 - Akışlar: 9 adım, dört erişim yöntemi, onay, konu listesi, sürdürme; biten videoyu revize etme ve yeniden üretme (ikisinde de görüntü ve animasyon stili değişebilir), önceki sürümler
 - **Videolarım** listesinde küçük resimler: videonun 3. saniyesindeki kare ilk istekte çıkarılır, `outputs/` içinde `.thumb.jpg` olarak saklanır; eski videolarda da çalışır (2026-12-27)
+- **Görüntülerim**: klasörler, arama, süzme, sıralama, toplu taşıma ve silme, çoklu sürükle bırak ekleme, ad ve lisans düzeltme; sahne seçicide klasör süzme. Beş test paketi geçti, masaüstü ve 375 piksel genişlikte tarayıcıda denendi (2027-01-01)
 - Üst çubukta **Geri** düğmesi: sırayla geri dönüş ve doğrudan açılan sayfadan **Video yap** ekranına geçiş tarayıcıda denendi (2027-01-01)
 - Çizim tarayıcısı hatası giderildi: tarayıcı kütüphane klasörüne kuruldu, takılan 8, 11 ve 12 numaralı filmlerin kodu onunla kare çizdi (2026-12-27). Kalın Yağlı Boya stiliyle 58 sn'lik film stüdyoda üretildi: kodlama ve denetim 8,5 dk (1 tur), çizim ve kurgu yaklaşık 4 dk
 - Hazır çizim parçaları: kod ve testler hazır, sahte yapay zekâyla denendi (2026-12-27). Eski dört kütüphane filminde yeniden kullanılabilir çizimler satırların yaklaşık yarısıydı

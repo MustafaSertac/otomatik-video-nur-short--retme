@@ -31,6 +31,9 @@ CREATE TABLE IF NOT EXISTS assets(
   license TEXT NOT NULL, license_url TEXT NOT NULL, credit TEXT NOT NULL, checked TEXT NOT NULL,
   file TEXT NOT NULL, width INTEGER, height INTEGER, duration DOUBLE PRECISION,
   UNIQUE(provider, provider_id));
+-- Kitaplık klasörleri yalnız görünümdür: dosyanın diskteki yeri değişmez, klasör silinince dosya kalır.
+CREATE TABLE IF NOT EXISTS folders(id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, name TEXT NOT NULL);
+ALTER TABLE assets ADD COLUMN IF NOT EXISTS folder_id BIGINT REFERENCES folders(id) ON DELETE SET NULL;
 CREATE TABLE IF NOT EXISTS stock_items(
   provider TEXT NOT NULL, provider_id TEXT NOT NULL, item TEXT NOT NULL, seen DOUBLE PRECISION NOT NULL,
   PRIMARY KEY(provider, provider_id));

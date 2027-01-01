@@ -28,8 +28,9 @@ export type Sentence = { id: number; recording_id: number; title: string; speake
 export type BookPage = { uid: string; name: string; page: number; text: string; previous: number | null; following: number | null; sentences: Sentence[] };
 export type Asset = {
   id: number; provider: string; kind: "video" | "image" | "audio"; title: string; author: string; page_url: string;
-  license: string; license_url: string; credit: string; checked: string; duration: number | null; width: number | null; height: number | null;
+  license: string; license_url: string; credit: string; checked: string; duration: number | null; width: number | null; height: number | null; folder_id: number | null;
 };
+export type Folder = { id: number; name: string };
 export type StockItem = {
   provider: string; provider_id: string; kind: "video" | "image"; title: string; author: string; page_url: string;
   thumb: string | null; duration: number | null; asset_id: number | null;
