@@ -19,6 +19,7 @@ Hazır imaj indirilemezse Docker onu depodaki koddan derler; bu 10 dakikadan uzu
 | Yöntem | Ne yapmalı? |
 | --- | --- |
 | Claude aboneliği | `docker compose exec studyo claude-baglan` komutunu bir kez çalıştırıp oturum açın |
+| ChatGPT (Codex), OpenCode | Panelde **Ayarlar → CLI ile** bölümünden seçip ekrandaki komutları çalıştırın |
 | API anahtarı | Paneldeki **Ayarlar** sayfasına girin |
 | Ollama, LM Studio | Bilgisayarda açık olsun; panelde adres `127.0.0.1` olarak kalır. Linux'ta programın Docker ağından gelen bağlantıyı kabul etmesi gerekir |
 

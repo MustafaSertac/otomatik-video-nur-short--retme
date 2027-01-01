@@ -50,7 +50,7 @@ RUN ln -s /veri/projeler seed/projeler \
 ENV STUDIO_NO_GPU=1 STUDIO_ROOT=/uygulama STUDIO_ENV=/veri/.env STUDIO_SECRETS=/parola \
     VIDEO_DATA_DIR=/veri/studio STYLE_LIBRARY_DIR=/veri/lemo-opuscar MINIO_DATA_DIR=/sesler/minio \
     VIDEO_FFMPEG=/usr/local/bin/ffmpeg VIDEO_FONT="Noto Sans" VIDEO_QUOTE_FONT="Noto Serif" \
-    HOME=/veri/ev PATH=/veri/ev/.local/bin:/usr/local/bin:/usr/bin:/bin
+    HOME=/veri/ev NPM_CONFIG_PREFIX=/veri/ev/.local PATH=/veri/ev/.local/bin:/usr/local/bin:/usr/bin:/bin
 USER node
 EXPOSE 3000
 # Ctrl+C ile aynı düzenli kapanış: süren işler durdurulur, sonra Sürdür ile devam eder.

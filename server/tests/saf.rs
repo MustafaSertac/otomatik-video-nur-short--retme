@@ -113,6 +113,13 @@ fn env_is_filled_once_and_other_lines_stay() {
 }
 
 #[test]
+fn cli_commands_run_inside_the_container() {
+    use studio::modules::cli::shown;
+    assert_eq!(shown("curl -fsSL https://a.b/c.sh | bash", true), "docker compose exec studyo sh -c \"curl -fsSL https://a.b/c.sh | bash\"");
+    assert_eq!(shown("claude auth login", false), "claude auth login");
+}
+
+#[test]
 fn card_drawing_is_detected() {
     use studio::modules::animate::needs_card;
     for code in ["import * as THREE from 'three';", "import { X } from \"three/addons/x.js\"", "c.getContext('webgl2')", "new THREE.WebGLRenderer()"] { assert!(needs_card(code), "{code}"); }

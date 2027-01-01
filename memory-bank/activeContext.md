@@ -6,7 +6,7 @@ _Son güncelleme: 2027-01-01_
 
 Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor, video çıkıyor. Kullanım: [docs/studyo.md](../docs/studyo.md), [docs/akislar.md](../docs/akislar.md).
 
-Son eklenen (kullanıcı isteği, kolay kurulum): yalnız Docker ile kurulum, `self-hosted/` ve [docs/docker.md](../docs/docker.md). İmaj henüz yayımlanmadı.
+Son eklenen (kullanıcı isteği, kolay kurulum): yalnız Docker ile kurulum, `self-hosted/` ve [docs/docker.md](../docs/docker.md).
 
 Ondan önce (kullanıcı isteği): her sayfada **Geri** düğmesi (`frontend/components/Back.tsx`). Önceki sayfaya döner; geride stüdyo sayfası yoksa **Video yap** ekranını açar. O ekranda düğme görünmez.
 
@@ -40,7 +40,7 @@ Ondan önce: kütüphane stillerinde hazır çizim parçaları (`parcalar.js`); 
 
 ## Sıradaki adım
 
-- Stüdyo imajını yayımla: GitHub'da Actions → **Stüdyo imajı** → Run workflow, sonra paketi herkese açık yap. O zamana kadar `docker compose up` imajı koddan derler.
+- Stüdyo imajı `studyo-v*` etiketiyle yayımlanır. İlk yayından sonra GitHub'da paketi herkese açık yap; yoksa `docker compose up` imajı koddan derler.
 - Docker kurulumunda Claude oturumu açıp bir Çöp Adam ve bir kütüphane stili filmi üret.
 - Panel, `/api` isteklerini `Host` başlığını değiştirerek ilettiği için yabancı adla gelen okuma istekleri de yanıtlanıyor; her iki kurulumda da panelde adres denetimi eklenmeli.
 - CLI programlarını geçerli bir hesapla **Dene** ile sına, sonra bir video üret.

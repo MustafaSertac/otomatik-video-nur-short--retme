@@ -17,6 +17,9 @@ pub static ROOT: LazyLock<PathBuf> = LazyLock::new(|| {
 /// .env dosyasının yeri. Docker imajında kalıcı birimdedir (STUDIO_ENV).
 pub fn env_path() -> PathBuf { std::env::var_os("STUDIO_ENV").map_or_else(|| ROOT.join(".env"), PathBuf::from) }
 
+/// Stüdyo kendi Docker imajının içinde mi çalışıyor?
+pub fn docker() -> bool { std::env::var_os("STUDIO_SECRETS").is_some() }
+
 static FILE: LazyLock<RwLock<HashMap<String, String>>> = LazyLock::new(|| RwLock::new(read_env()));
 
 fn read_env() -> HashMap<String, String> {

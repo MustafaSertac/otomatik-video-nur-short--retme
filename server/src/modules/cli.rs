@@ -25,6 +25,8 @@ pub struct Program {
     install: &'static str,
     install_unix: &'static str,
     login: &'static [&'static str],
+    /// Konteynerde tarayıcı yoktur; giriş kodla yapılır.
+    login_docker: &'static str,
     status: &'static [&'static str],
     /// Bu değişkenler program aboneliği yerine ücretli API'ye geçebildiği için silinir.
     paid: &'static [&'static str],
@@ -33,13 +35,13 @@ pub struct Program {
 pub const PROGRAMS: [Program; 3] = [
     Program { protocol: "claude-cli", name: "Claude CLI", exe: "claude", env: "CLAUDE_CLI", about: "Claude aboneliğinizi kullanır. Stüdyo en çok bununla denendi.", plan: "Claude Pro veya Max aboneliği",
         site: "https://claude.com/claude-code", install: "irm https://claude.ai/install.ps1 | iex", install_unix: "curl -fsSL https://claude.ai/install.sh | bash",
-        login: &["auth", "login"], status: &["auth", "status"], paid: &["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDECODE"] },
+        login: &["auth", "login"], login_docker: "", status: &["auth", "status"], paid: &["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDECODE"] },
     Program { protocol: "codex-cli", name: "ChatGPT (Codex CLI)", exe: "codex", env: "CODEX_CLI", about: "ChatGPT aboneliğinizi kullanır.", plan: "ChatGPT Plus, Pro, Business, Edu veya Enterprise aboneliği",
         site: "https://github.com/openai/codex", install: "irm https://chatgpt.com/codex/install.ps1 | iex", install_unix: "curl -fsSL https://chatgpt.com/codex/install.sh | sh",
-        login: &["login"], status: &["login", "status"], paid: &["CODEX_API_KEY", "OPENAI_API_KEY"] },
+        login: &["login"], login_docker: " --device-auth", status: &["login", "status"], paid: &["CODEX_API_KEY", "OPENAI_API_KEY"] },
     Program { protocol: "opencode-cli", name: "OpenCode", exe: "opencode", env: "OPENCODE_CLI", about: "Tek hesapla farklı modeller. Modeli siz seçersiniz; bağladığınız hesap ücretliyse ücreti o hesaptan gider.", plan: "OpenCode hesabı veya OpenCode'a bağladığınız başka bir hesap",
         site: "https://opencode.ai/docs", install: "npm install -g opencode-ai", install_unix: "npm install -g opencode-ai",
-        login: &["auth", "login"], status: &["auth", "list"], paid: &[] },
+        login: &["auth", "login"], login_docker: "", status: &["auth", "list"], paid: &[] },
 ];
 
 pub fn program(protocol: &str) -> Option<&'static Program> { PROGRAMS.iter().find(|p| p.protocol == protocol) }
@@ -101,14 +103,20 @@ impl Program {
     }
 }
 
+/// Kullanıcının kendi terminaline yazacağı komut. Program konteynerdeyse komut da orada çalışmalıdır.
+pub fn shown(command: &str, docker: bool) -> String {
+    if docker { format!("docker compose exec studyo sh -c \"{command}\"") } else { command.into() }
+}
+
 /// Üç programın durumu. Her biri ayrı süreçte sorulur, birlikte beklenir.
 pub fn list() -> Vec<Value> {
+    let docker = config::docker();
     std::thread::scope(|s| {
         let all: Vec<_> = PROGRAMS.iter().map(|p| s.spawn(move || {
             let exe = p.find();
             let (signed, note) = exe.as_ref().map_or((false, String::new()), |e| p.signed(e));
             json!({"protocol": p.protocol, "name": p.name, "about": p.about, "plan": p.plan, "site": p.site, "installed": exe.is_some(), "signed": signed, "note": note,
-                "install": if cfg!(windows) { p.install } else { p.install_unix }, "login": format!("{} {}", p.exe, p.login.join(" ")), "window": cfg!(windows)})
+                "install": shown(if cfg!(windows) { p.install } else { p.install_unix }, docker), "login": shown(&format!("{} {}{}", p.exe, p.login.join(" "), if docker { p.login_docker } else { "" }), docker), "docker": docker, "window": cfg!(windows)})
         })).collect();
         all.into_iter().filter_map(|t| t.join().ok()).collect()
     })
