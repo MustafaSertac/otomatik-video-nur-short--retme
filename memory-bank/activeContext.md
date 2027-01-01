@@ -6,7 +6,9 @@ _Son güncelleme: 2027-01-01_
 
 Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor, video çıkıyor. Kullanım: [docs/studyo.md](../docs/studyo.md), [docs/akislar.md](../docs/akislar.md).
 
-Son eklenen (kullanıcı isteği, hız için): hazır çizim parçaları eski filmlerden kendiliğinden ayrılır; ücretli fotoğraflar ve film kodlama eş zamanlı (Ayarlar → **Animasyon hızı**); ekran kartıyla kodlama Ayarlar'da seçenek.
+Son eklenen (kullanıcı isteği): her sayfada **Geri** düğmesi (`frontend/components/Back.tsx`). Önceki sayfaya döner; geride stüdyo sayfası yoksa **Video yap** ekranını açar. O ekranda düğme görünmez.
+
+Ondan önce (kullanıcı isteği, hız için): hazır çizim parçaları eski filmlerden kendiliğinden ayrılır; ücretli fotoğraflar ve film kodlama eş zamanlı (Ayarlar → **Animasyon hızı**); ekran kartıyla kodlama Ayarlar'da seçenek.
 
 Ondan önce: 3B sahneler (`blender.rs`, `server/kits/blender/`).
 
