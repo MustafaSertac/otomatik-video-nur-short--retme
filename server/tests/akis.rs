@@ -99,7 +99,8 @@ fn flows_end_to_end() {
     assert!(fake.is_file(), "Önce cargo build --examples çalıştırın.");
     unsafe {
         std::env::set_var("STUDIO_ROOT", home.path());
-        std::env::set_var("CLAUDE_CLI", &fake);
+        for name in ["CLAUDE_CLI", "CODEX_CLI", "OPENCODE_CLI"] { std::env::set_var(name, &fake); }
+        std::env::set_var("CODEX_API_KEY", "cli-bunu-gormemeli");
         std::env::set_var("SAHTE_KOMUT", &order);
         std::env::set_var("ANTHROPIC_API_KEY", "cli-bunu-gormemeli");
     }
@@ -433,6 +434,24 @@ fn methods(f: &Flow, address: &str) {
     assert!(results.windows(2).all(|w| w[0] == w[1]), "yöntemler aynı sonucu vermeli");
     let spent = db::one("SELECT max(cost) AS c FROM ai_usage WHERE connection_id=$1", &[&claude]).unwrap().unwrap()["c"].as_f64().unwrap();
     assert!((spent - 0.014).abs() < 1e-9, "1000 giriş ve 500 çıkış 0,014 dolar etmeli: {spent}");
+
+    // CLI programları: seçim, aynı sonuç, sınırda hemen durma.
+    let found = f.api.get("/api/cli");
+    assert!(found.as_array().unwrap().len() == 3 && found.as_array().unwrap().iter().all(|p| p["signed"] == true), "{found}");
+    assert!(f.api.call("POST", "/api/cli/calc.exe", None).0.is_client_error());
+    assert!(f.api.call("POST", "/api/cli/codex-cli/sil", None).0.is_client_error());
+    for (program, who) in [("codex-cli", "ChatGPT (Codex CLI)"), ("opencode-cli", "OpenCode")] {
+        let (s, v) = f.api.call("POST", &format!("/api/cli/{program}"), None);
+        assert!(s == 200 && v["access"]["method"] == "cli", "{v}");
+        let r = f.wait(f.start("Tohum", config(&[], "kontrol"))[0]);
+        assert_eq!((r["status"].as_str(), step(&r, "senaryo")["used"][0]["connection"].as_str(), step(&r, "senaryo")["used"][0]["input"].as_i64()), (Some("bitti"), Some(who), Some(50)), "{r}");
+        assert_eq!(json!([step(&r, "senaryo")["output"]["scenes"], step(&r, "kesit")["output"]["candidates"]]), results[0]);
+        f.clear(&r);
+        f.next(&["sinir"]);
+        let (began, r) = (Instant::now(), f.wait(f.start("Tohum", config(&[], "konu"))[0]));
+        assert!(r["status"] == "durdu" && r.to_string().contains("kullanım sınırı") && began.elapsed().as_secs() < 15, "{r}");
+        f.clear(&r);
+    }
 
     let first = |r: &Value| step(r, "konu")["used"][0]["connection"].clone();
     let many = |order: &[i64], paid: bool| set(json!({"method": "coklu", "order": order, "paid_fallback": paid}));

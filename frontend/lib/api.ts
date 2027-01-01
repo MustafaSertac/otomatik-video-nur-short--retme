@@ -58,6 +58,8 @@ export type Connection = {
   limit_usd: number | null; limit_tokens: number | null; price_in: number | null; price_out: number | null;
   month_input: number; month_output: number; month_cost: number; has_key: boolean; priced: boolean; program: string | null;
 };
+/** Abonelikle çalışan bir programın bu bilgisayardaki durumu. */
+export type Cli = { protocol: string; name: string; about: string; plan: string; site: string; installed: boolean; signed: boolean; note: string; install: string; login: string; window: boolean };
 export type Access = { method: "cli" | "api" | "coklu" | "yerel"; single: number | null; order: number[]; paid_fallback: boolean };
 export type Settings = { access: Access; connections: Connection[]; presets: { name: string; protocol: string; address: string; model?: string }[]; stock: Provider[]; auto_download: boolean; films: number; encoding: { auto: boolean; encoder: string; card: string | null; note: string }; tools: Tool[] };
 export type ToolOption = { id: string; name: string; env: string; has_key: boolean; model: string; keys: string; price: string };

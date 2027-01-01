@@ -65,10 +65,25 @@ Biten videonun yanında ve **Videolarım** listesinde iki düğme vardır:
 
 | Yöntem | Gereken |
 | --- | --- |
-| CLI ile | Kurulu ve oturumu açık [Claude Code](https://claude.com/claude-code). Aboneliğinizi kullanır |
+| CLI ile | Claude, ChatGPT (Codex) veya OpenCode hesabı. Kurulu programı ve aboneliğinizi kullanır |
 | Tek API ile | Bir adres ve anahtar: Claude, OpenAI, Gemini, OpenRouter veya uyumlu başka bir servis |
 | Çok yönlü | Birden çok bağlantı ve deneme sırası; adım başına bağlantı seçilebilir |
 | Yerel | Ollama veya bu bilgisayardaki uyumlu bir sunucu |
+
+### CLI ile: yapay zekâyı seçmek
+
+**CLI ile** seçilince stüdyo üç programı bu bilgisayarda arar ve durumunu yazar: Kurulu değil, Oturum kapalı, Oturum açık. Birini seçin, kalan adımları sırayla gösterir:
+
+1. **Kurulumu başlat** ayrı bir pencere açar ve resmî kurulum komutunu çalıştırır. OpenCode, Node.js ile gelen `npm` ile kurulur.
+2. **Oturum aç** programın kendi giriş ekranını açar. Parolanızı stüdyo görmez.
+3. **Dene** küçük bir soru sorar. "Oturum açık" aboneliğin geçerli olduğunu göstermez; bunu yalnız bu deneme gösterir.
+
+Pencereler yalnız Windows'ta açılır. macOS ve Linux'ta ekrandaki komutu terminalde çalıştırın. Program bulunamazsa yerini `.env` dosyasında `CLAUDE_CLI`, `CODEX_CLI` veya `OPENCODE_CLI` ile yazın.
+
+- Codex API anahtarıyla bağlıysa stüdyo kullanmaz, çünkü her çağrı ücretlidir. ChatGPT hesabıyla oturum açın.
+- OpenCode'da modeli **Model ve sınırlar** bölümünden seçin. Ücretsiz modellerin sınırı çabuk dolar. Ücreti, OpenCode'a bağladığınız hesap belirler. OpenCode çağrıları sırayla yapılır, bu yüzden birden çok filmi aynı anda kodlatmak hız kazandırmaz.
+
+### Bilinmesi gerekenler
 
 - Seçilen metinler sağlayıcıya gider, ses dosyaları gitmez. Yerel yöntemde metin bilgisayardan çıkmaz; adında "cloud" geçen Ollama modelleri bunun dışındadır.
 - Ücretli yedeğe geçiş kapalı gelir. Aylık dolar veya belirteç sınırı koyabilirsiniz.

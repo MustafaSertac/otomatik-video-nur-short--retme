@@ -15,7 +15,7 @@ function missing(s: Settings): string {
   const { access, connections } = s;
   const c = access.method === "coklu" ? connections.find((x) => x.id === access.order[0]) : connections.find((x) => x.id === access.single && x.method === access.method) ?? connections.find((x) => x.method === access.method);
   if (!c) return "Yapay zekâ bağlantısı seçilmemiş.";
-  if (c.method === "cli" && !c.program) return "Claude programı bu bilgisayarda bulunamadı.";
+  if (c.method === "cli" && !c.program) return `${c.name} bu bilgisayarda bulunamadı.`;
   if (c.method === "api" && !c.has_key) return `${c.name} için anahtar girilmemiş.`;
   if (c.method === "yerel" && !c.model) return `${c.name} için model seçilmemiş.`;
   return "";
