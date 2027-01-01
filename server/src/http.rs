@@ -16,7 +16,7 @@ use tower_http::services::ServeFile;
 
 use crate::error::{Error, Result};
 use crate::modules::archive::{self, Scope};
-use crate::modules::{ai, animate, blender, books, flows, hub, jobs, projects, render, seed, settings, share, stock, styles, tools};
+use crate::modules::{ai, animate, blender, books, cli, flows, hub, jobs, projects, render, seed, settings, share, stock, styles, tools};
 use crate::{config, db, ffmpeg, invalid, media, missing};
 
 impl IntoResponse for Error {
@@ -251,6 +251,9 @@ fn flow_routes() -> Router {
         .route("/api/settings/voices", get(async || reply(tools::voices).await))
         .route("/api/projects/{id}/voice", delete(async |Path(id): Path<i64>| reply(move || { projects::drop_voice(&projects::get(id)?)?; project(id) }).await))
         .route("/api/settings/key", post(async |Body(k): Body<Key>| reply(move || { settings::set_key(&k.name, &k.value)?; settings_view() }).await))
+        .route("/api/cli", get(async || reply(|| Ok(cli::list())).await))
+        .route("/api/cli/{program}", post(async |Path(p): Path<String>| reply(move || { cli::choose(&p)?; settings_view() }).await))
+        .route("/api/cli/{program}/{what}", post(async |Path((p, what)): Path<(String, String)>| empty(move || cli::open(&p, &what)).await))
         .route("/api/connections", post(async |Body(c): Body<ai::Connection>| with(StatusCode::CREATED, move || ai::save(&ai::Connection { id: 0, ..c })).await))
         .route("/api/connections/{id}", axum::routing::put(async |Path(id): Path<i64>, Body(c): Body<ai::Connection>| reply(move || ai::save(&ai::Connection { id, ..c })).await)
             .delete(async |Path(id): Path<i64>| empty(move || ai::remove(id)).await))

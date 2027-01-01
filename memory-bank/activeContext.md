@@ -8,6 +8,8 @@ Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor,
 
 Son eklenen (kullanıcı isteği, kolay kurulum): yalnız Docker ile kurulum, `self-hosted/` ve [docs/docker.md](../docs/docker.md). İmaj henüz yayımlanmadı.
 
+Ondan önce (kullanıcı isteği): **CLI ile** seçilince Claude, ChatGPT (Codex) veya OpenCode seçilir; stüdyo kurulum, giriş ve denemeyi adım adım yaptırır (`cli.rs`, `CliPanel.tsx`).
+
 Ondan önce (kullanıcı isteği, hız için): hazır çizim parçaları eski filmlerden kendiliğinden ayrılır; ücretli fotoğraflar ve film kodlama eş zamanlı (Ayarlar → **Animasyon hızı**); ekran kartıyla kodlama Ayarlar'da seçenek.
 
 Ondan önce: 3B sahneler (`blender.rs`, `server/kits/blender/`).
@@ -39,6 +41,7 @@ Ondan önce: kütüphane stillerinde hazır çizim parçaları (`parcalar.js`); 
 - Stüdyo imajını yayımla: GitHub'da Actions → **Stüdyo imajı** → Run workflow, sonra paketi herkese açık yap. O zamana kadar `docker compose up` imajı koddan derler.
 - Docker kurulumunda Claude oturumu açıp bir Çöp Adam ve bir kütüphane stili filmi üret.
 - Panel, `/api` isteklerini `Host` başlığını değiştirerek ilettiği için yabancı adla gelen okuma istekleri de yanıtlanıyor; her iki kurulumda da panelde adres denetimi eklenmeli.
+- Kullanıcının Claude aboneliği ve OpenCode Go anahtarı denemede geçersiz çıktı (2027-01-01). Yenileyince veya ChatGPT bağlayınca **Dene** ile sına, sonra bir video üret.
 - Yeni insan hareketiyle bir Çöp Adam ve bir kütüphane filmi üretip izle (yalnız eski film kodlarıyla denendi, yapay zekâ çağrılmadı).
 - Aynı kütüphane stilinde art arda iki film üretip hazır parçaların kazandırdığı süreyi ölç. Kurulu beş eski stilin parçaları açılışta ayrıldığı için kazanç ilk filmde beklenir.
 - İki filmi gerçek yapay zekâyla aynı anda kodlat, süreyi ve kullanım sınırını izle.

@@ -1,7 +1,5 @@
 //! Yapay zekâya erişim. Akış motoru yalnız `ask` işlevini bilir; CLI mi API mi olduğunu bilmez.
-use std::io::{Read, Write};
 use std::path::PathBuf;
-use std::process::Stdio;
 use std::sync::LazyLock;
 use std::time::{Duration, Instant};
 
@@ -9,9 +7,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::jobs::Job;
-use super::settings;
+use super::{cli, settings};
 use crate::error::{Error, Result};
-use crate::{config, db, ffmpeg, invalid, missing};
+use crate::{config, db, invalid, missing};
 
 /// Adımların sırası ve panelde görünen adı `flows` içindedir; burada yalnız erişim vardır.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -85,7 +83,7 @@ pub fn validate(c: &Connection) -> Result<()> {
     if c.name.trim().is_empty() || c.name.chars().count() > 80 || c.model.chars().count() > 200 { return Err(invalid!("Bağlantıya kısa bir ad verin.")); }
     if [c.limit_usd, c.price_in, c.price_out].iter().flatten().any(|v| !v.is_finite() || *v < 0.0) || c.limit_tokens.is_some_and(|t| t < 0) { return Err(invalid!("Sınır ve fiyat sıfırdan küçük olamaz.")); }
     match (c.method.as_str(), c.protocol.as_str()) {
-        ("cli", "claude-cli") => if c.address.is_empty() { Ok(()) } else { Err(invalid!("CLI bağlantısına adres yazılamaz.")) },
+        ("cli", p) if cli::program(p).is_some() => if c.address.is_empty() { Ok(()) } else { Err(invalid!("CLI bağlantısına adres yazılamaz.")) },
         ("api", "anthropic" | "openai") => {
             let url = url::Url::parse(&c.address).map_err(|_| invalid!("Adres geçersiz."))?;
             if url.scheme() != "https" || !url.username().is_empty() || url.query().is_some() { return Err(invalid!("API adresi https ile başlamalı ve anahtar içermemeli.")); }
@@ -99,6 +97,10 @@ pub fn validate(c: &Connection) -> Result<()> {
 pub fn init() -> Result<()> {
     if db::one("SELECT 1 AS n FROM connections LIMIT 1", &[])?.is_none() {
         db::execute("INSERT INTO connections(name,method,protocol,address) VALUES('Claude CLI','cli','claude-cli',''),('Ollama','yerel','ollama','http://127.0.0.1:11434')", &[])?;
+    }
+    // Sonradan eklenen programlar bir kez yazılır; kullanıcı silerse geri gelmez.
+    if db::execute("INSERT INTO meta VALUES('cli_programlari','1') ON CONFLICT(key) DO NOTHING", &[])? == 1 {
+        for p in &cli::PROGRAMS[1..] { db::execute("INSERT INTO connections(name,method,protocol,address) VALUES($1,'cli',$2,'')", &[&p.name, &p.protocol])?; }
     }
     Ok(())
 }
@@ -115,7 +117,7 @@ pub fn connections() -> Result<Vec<Value>> {
             let c: Connection = serde_json::from_value(row.clone())?;
             row["has_key"] = json!(!config::key(&c.key_name()).is_empty());
             row["priced"] = json!(c.price().is_some());
-            row["program"] = json!(if c.protocol == "claude-cli" { claude().map(|p| p.to_string_lossy().into_owned()) } else { None });
+            row["program"] = json!(cli::program(&c.protocol).and_then(|p| p.find()).map(|p| p.to_string_lossy().into_owned()));
             Ok(row)
         }).collect()
 }
@@ -178,7 +180,7 @@ pub fn route(access: &Access, all: &[Connection], chosen: Option<i64>) -> Result
 /// Sağlayıcı hatası: yalnız sınır ve kesintide yedeğe geçilir.
 #[derive(Debug)]
 pub enum Fail { Limit(String), Down(String), Bad(String), Cancelled }
-type Answer<T> = std::result::Result<T, Fail>;
+pub(super) type Answer<T> = std::result::Result<T, Fail>;
 impl From<Fail> for Error {
     fn from(f: Fail) -> Self { match f { Fail::Limit(t) | Fail::Down(t) | Fail::Bad(t) => Error::Invalid(t), Fail::Cancelled => Error::Cancelled } }
 }
@@ -189,7 +191,7 @@ pub struct Prompt { pub system: String, pub user: String, pub schema: Value, pub
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Used { pub connection: String, pub model: String, pub input: i64, pub output: i64, pub cost: Option<f64>, pub seconds: f64 }
 
-pub struct Raw { value: Value, model: String, input: i64, output: i64 }
+pub struct Raw { pub value: Value, pub model: String, pub input: i64, pub output: i64 }
 
 pub struct Ask<'a> { pub step: &'a str, pub run: Option<i64>, pub access: Option<&'a str>, pub connection: Option<i64>, pub job: &'a Job }
 
@@ -248,8 +250,8 @@ fn allowance(c: &Connection, prompt: &Prompt) -> Answer<()> {
     Ok(())
 }
 
-const BROKEN: &str = "Yanıt okunamadı";
-fn parse(text: &str) -> Answer<Value> {
+pub(super) const BROKEN: &str = "Yanıt okunamadı";
+pub(super) fn parse(text: &str) -> Answer<Value> {
     let text = text.trim();
     let body = text.find('{').zip(text.rfind('}')).filter(|(a, b)| a < b).map_or(text, |(a, b)| &text[a..=b]);
     serde_json::from_str(body).map_err(|_| Fail::Bad(format!("{BROKEN}: geçerli JSON değil.")))
@@ -260,7 +262,7 @@ fn send(c: &Connection, prompt: &Prompt, job: &Job) -> Answer<Raw> {
     let key = config::key(&c.key_name());
     if c.method == "api" && key.is_empty() { return Err(Fail::Bad(format!("{}: API anahtarı girilmemiş.", c.name))); }
     let out = match c.protocol.as_str() {
-        "claude-cli" => cli(c, prompt, job),
+        p if cli::program(p).is_some() => cli::ask(c, prompt, job),
         "anthropic" => anthropic(c, &key, prompt, job),
         "ollama" => ollama(c, prompt),
         _ => openai(c, &key, prompt),
@@ -268,72 +270,6 @@ fn send(c: &Connection, prompt: &Prompt, job: &Job) -> Answer<Raw> {
     // Karşı tarafın iletisinde anahtar geçerse gösterme.
     let hide = |t: String| if key.is_empty() { t } else { t.replace(&key, "***") };
     out.map_err(|f| match f { Fail::Limit(t) => Fail::Limit(hide(t)), Fail::Down(t) => Fail::Down(hide(t)), Fail::Bad(t) => Fail::Bad(hide(t)), Fail::Cancelled => Fail::Cancelled })
-}
-
-// ---- Claude CLI ----
-
-/// Sıra: .env (CLAUDE_CLI), PATH, kullanıcı klasörü.
-pub fn claude() -> Option<PathBuf> {
-    let name = if cfg!(windows) { "claude.exe" } else { "claude" };
-    let chosen = config::key("CLAUDE_CLI");
-    if !chosen.is_empty() { return Some(PathBuf::from(chosen)).filter(|p| p.is_file()); }
-    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from).unwrap_or_default();
-    std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).map(|p| p.join(name)).chain([home.join(".local/bin").join(name)]).find(|p| p.is_file())
-}
-
-fn cli(c: &Connection, prompt: &Prompt, job: &Job) -> Answer<Raw> {
-    let program = claude().ok_or_else(|| Fail::Bad("Claude CLI bulunamadı. Kurup oturum açın veya Ayarlar'dan başka bir yöntem seçin.".into()))?;
-    let io = |e: std::io::Error| Fail::Bad(format!("Claude CLI çalıştırılamadı: {e}"));
-    // Boş klasör ve kapalı araçlar: dosya okuyamaz, komut çalıştıramaz, proje ayarlarını görmez.
-    let folder = tempfile::Builder::new().prefix("cli-").tempdir().map_err(io)?;
-    let mut command = ffmpeg::command(program);
-    command.args(["-p", "--output-format", "json", "--strict-mcp-config", "--safe-mode", "--no-session-persistence", "--permission-mode", "dontAsk"]);
-    if prompt.images.is_empty() { command.args(["--tools", ""]); } else { command.args(["--tools", "Read", "--allowedTools", "Read(./**)"]); }
-    command.arg("--json-schema").arg(prompt.schema.to_string()).arg("--system-prompt").arg(&prompt.system);
-    if !c.model.is_empty() { command.arg("--model").arg(&c.model); }
-    let mut user = prompt.user.clone();
-    for (i, image) in prompt.images.iter().enumerate() {
-        let name = format!("kare-{}.png", i + 1);
-        std::fs::copy(image, folder.path().join(&name)).map_err(io)?;
-        user += &format!("\nGörüntü dosyası: {name} (Read ile bak)");
-    }
-    // Bu değişken varsa CLI abonelik yerine ücretli API'yi kullanır.
-    let mut child = command.env_remove("ANTHROPIC_API_KEY").env_remove("ANTHROPIC_AUTH_TOKEN").env_remove("CLAUDECODE").current_dir(folder.path())
-        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(io)?;
-    let (mut input, mut out, mut err) = (child.stdin.take().unwrap(), child.stdout.take().unwrap(), child.stderr.take().unwrap());
-    let write = std::thread::spawn(move || { let _ = input.write_all(user.as_bytes()); });
-    let read = std::thread::spawn(move || { let mut t = Vec::new(); let _ = out.read_to_end(&mut t); t });
-    let errors = std::thread::spawn(move || { let mut t = Vec::new(); let _ = err.read_to_end(&mut t); t });
-    let end = Instant::now() + Duration::from_secs(60 * prompt.minutes.max(5));
-    loop {
-        if child.try_wait().map_err(io)?.is_some() { break; }
-        let stop = if job.cancelled() { Some(Fail::Cancelled) } else if Instant::now() > end { Some(Fail::Down("Claude CLI zamanında yanıt vermedi.".into())) } else { None };
-        if let Some(stop) = stop { let _ = child.kill(); let _ = child.wait(); return Err(stop); }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    let _ = write.join();
-    let (text, problem) = (String::from_utf8_lossy(&read.join().unwrap_or_default()).into_owned(), String::from_utf8_lossy(&errors.join().unwrap_or_default()).into_owned());
-    cli_answer(&text, &problem)
-}
-
-pub fn cli_answer(text: &str, problem: &str) -> Answer<Raw> {
-    let Ok(reply) = serde_json::from_str::<Value>(text) else {
-        return Err(cli_fail(if problem.trim().is_empty() { text } else { problem }));
-    };
-    if reply["is_error"] == true { return Err(cli_fail(reply["result"].as_str().unwrap_or("bilinmeyen hata"))); }
-    if !reply["structured_output"].is_object() { return Err(Fail::Bad(format!("{BROKEN}: istenen biçimde değil."))); }
-    let count = |n: &str| reply["usage"][n].as_i64().unwrap_or(0);
-    // Birden çok model varsa asıl yanıtı en çok yazan verir.
-    let model = reply["modelUsage"].as_object().and_then(|m| m.iter().max_by_key(|(_, v)| v["outputTokens"].as_i64()).map(|(k, _)| k.clone())).unwrap_or_default();
-    Ok(Raw { value: reply["structured_output"].clone(), model, input: count("input_tokens") + count("cache_creation_input_tokens") + count("cache_read_input_tokens"), output: count("output_tokens") })
-}
-
-fn cli_fail(text: &str) -> Fail {
-    let (low, short) = (text.to_lowercase(), crate::text::head(text.trim(), 300));
-    if low.contains("limit") { Fail::Limit(format!("Claude kullanım sınırı: {short}")) }
-    else if low.contains("login") || low.contains("authenticat") || low.contains("api key") { Fail::Bad("Claude CLI oturumu kapalı. Terminalde “claude” yazıp oturum açın.".into()) }
-    else if low.contains("overloaded") || low.contains("connect") || low.contains("network") { Fail::Down(format!("Claude'a ulaşılamadı: {short}")) }
-    else { Fail::Bad(format!("Claude CLI hata verdi: {short}")) }
 }
 
 // ---- Claude API (resmî SDK) ----
@@ -469,7 +405,7 @@ pub fn models(id: i64) -> Result<Vec<String>> {
     let key = config::key(&c.key_name());
     if c.method == "api" && key.is_empty() { return Err(invalid!("{}: önce API anahtarını girin.", c.name)); }
     let mut names: Vec<String> = match c.protocol.as_str() {
-        "claude-cli" => vec!["opus".into(), "sonnet".into(), "haiku".into()],
+        p if cli::program(p).is_some() => cli::models(p)?,
         "anthropic" => {
             let client = claude_client(&c, &key)?;
             let page = RUNTIME.block_on(async { client.models().list(anthropic::types::models::ModelListParams::new()).await.map_err(|e| claude_fail(e.into())) })?;

@@ -1,7 +1,7 @@
 //! Servis gerektirmeyen testler.
 use studio::modules::projects::{self, Fit, Kind, Plan, Scene, split_text};
 use studio::modules::transcripts::parse;
-use studio::modules::{blender, hub, render, seed, stock};
+use studio::modules::{blender, cli, hub, render, seed, stock};
 use studio::{launcher, text};
 
 const LONG: &str = "Allah'ın rahmeti yağmur gibi toprağa indi, tohum sabırla bekledi ve sonunda ışığa doğru yavaşça uzandı.";
@@ -282,4 +282,25 @@ export const openDemo = async d => { globalThis.window = globalThis; (0, eval)(f
     // Kareler farklıysa (burada her açılışta değişen sayaç) parça dosyası çıkmaz.
     let (ok, parts, log) = run("globalThis.N = (globalThis.N || 0) + 1;\nwindow.render = t => { window.KARE = [t, globalThis.N]; };");
     assert!(!ok && parts.is_empty() && log.contains("aynı kareyi çizmedi"), "{log}");
+}
+
+#[test]
+fn cli_replies() {
+    let codex = cli::program("codex-cli").unwrap();
+    assert!(codex.read_status(true, "Logged in using ChatGPT").0 && !codex.read_status(false, "Not logged in").0);
+    let (ok, note) = codex.read_status(true, "API key configured - sk-***");
+    assert!(!ok && note.contains("ücret"), "ücretli anahtar hazır sayılmamalı");
+    let open = cli::program("opencode-cli").unwrap();
+    assert!(open.read_status(true, "1 credentials").0 && open.read_status(true, "10 credentials").0 && !open.read_status(true, "0 credentials").0);
+    // Geçici bağlantı uyarısı, iş bittiyse hata değildir.
+    let text = "{\"type\":\"error\",\"message\":\"Reconnecting\"}\n{\"type\":\"item.completed\",\"item\":{\"type\":\"agent_message\",\"text\":\"{\\\"ok\\\":true}\"}}\n{\"type\":\"turn.completed\",\"usage\":{\"input_tokens\":5,\"output_tokens\":2}}";
+    let Ok(r) = cli::codex_answer(text, "", "m") else { panic!("yanıt okunmalı") };
+    assert!(r.value["ok"] == true && r.input == 5 && r.output == 2);
+    for (said, word) in [("Claude Code can't use your subscription, a payment is past due", "aboneliğiniz"), ("This API key has expired.", "süresi dolmuş")] {
+        let e = studio::error::Error::from(cli::fail(open, said)).to_string();
+        assert!(e.contains(word), "{e}");
+    }
+    let line = |small: &str, e: &str| format!("level=ERROR message=\"stream error\" small={small} error.error=\"{e}\"");
+    assert!(cli::opencode_watch(&line("false", "Free usage limit reached")).is_some());
+    assert!(cli::opencode_watch(&line("true", "Free usage limit reached")).is_none() && cli::opencode_watch(&line("false", "socket closed")).is_none());
 }

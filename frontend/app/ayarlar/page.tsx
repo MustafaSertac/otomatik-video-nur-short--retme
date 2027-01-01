@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { BlenderPanel } from "@/components/BlenderPanel";
+import { CliPanel } from "@/components/CliPanel";
 import { Key } from "@/components/Key";
 import { SoundsPanel } from "@/components/SoundsPanel";
 import { ToolsPanel } from "@/components/ToolsPanel";
 import { api, message, number, type Access, type Connection, type Settings, type Used } from "@/lib/api";
 
 const METHODS: [Access["method"], string, string][] = [
-  ["cli", "CLI ile", "Bu bilgisayarda kurulu ve oturumu açık program. Mevcut aboneliğinizi kullanır, anahtar istemez."],
+  ["cli", "CLI ile", "Claude, ChatGPT veya OpenCode hesabınızla çalışır, anahtar istemez. Kurulumu adım adım gösterir."],
   ["api", "Tek API ile", "Bir adres ve bir anahtar. Bütün adımlar oradan çalışır, kullandıkça ücret öder."],
   ["coklu", "Çok yönlü", "Birden çok bağlantı. Adım başına seçer, sınır dolunca sıradakine geçer."],
   ["yerel", "Yerel", "Bu bilgisayardaki model. Metin dışarı gitmez, küçük modellerde kalite düşebilir."],
@@ -34,7 +35,7 @@ function Link({ c, reload }: { c: Connection; reload: (s?: Settings) => void }) 
         <div className="row">
           <label className="grow">Model<input list={`m${c.id}`} value={draft.model} onChange={(e) => patch({ model: e.target.value })} placeholder={c.method === "cli" ? "Programın varsayılanı" : "Listeden seçin veya yazın"} /></label>
           <datalist id={`m${c.id}`}>{models?.map((m) => <option key={m} value={m} />)}</datalist>
-          {c.method !== "cli" && <button type="button" disabled={busy} onClick={list}>Modelleri getir</button>}
+          {(c.method !== "cli" || c.protocol === "opencode-cli") && <button type="button" disabled={busy} onClick={list}>Modelleri getir</button>}
         </div>
         <div className="row">
           {c.method === "api" && <label>Aylık sınır (dolar)<input type="number" min={0} step={0.5} value={draft.limit_usd ?? ""} onChange={(e) => patch({ limit_usd: num(e.target.value) })} /></label>}
@@ -67,7 +68,8 @@ export default function SettingsPage() {
     const local = access.method === "yerel" || /^http:\/\/(localhost|127\.0\.0\.1)/.test(draft.address);
     try { await api("/connections", { method: "POST", json: { name: draft.name, method: local ? "yerel" : "api", protocol: draft.protocol, address: draft.address, model: draft.model ?? "" } }); setDraft(null); setError(""); load(); } catch (e) { setError(message(e)); }
   }
-  const many = access.method === "coklu", shown = connections.filter((c) => many || c.method === access.method);
+  const many = access.method === "coklu", cli = access.method === "cli", shown = connections.filter((c) => many || c.method === access.method);
+  const current = shown.find((c) => c.id === access.single) ?? shown[0];
   const order = access.order.filter((i) => connections.some((c) => c.id === i));
   const move = (i: number, by: number) => { const next = [...order]; [next[i], next[i + by]] = [next[i + by], next[i]]; void set({ order: next }); };
   return (
@@ -82,9 +84,10 @@ export default function SettingsPage() {
           <ol>{order.map((i, n) => <li key={i} className="row link"><span className="grow">{n + 1}. {connections.find((c) => c.id === i)?.name}</span><button type="button" className="quiet" disabled={n === 0} onClick={() => move(n, -1)}>Yukarı</button><button type="button" className="quiet" disabled={n === order.length - 1} onClick={() => move(n, 1)}>Aşağı</button><button type="button" className="quiet" onClick={() => set({ order: order.filter((x) => x !== i) })}>Çıkar</button></li>)}</ol>
           {connections.filter((c) => !order.includes(c.id)).map((c) => <button key={c.id} type="button" className="quiet" onClick={() => set({ order: [...order, c.id] })}>{c.name} ekle</button>)}
           <label className="check"><input type="checkbox" checked={access.paid_fallback} onChange={(e) => set({ paid_fallback: e.target.checked })} />Sınır dolunca ücretli API bağlantısına geçebilir</label></>}
-        {!many && shown.length > 1 && <label>Kullanılacak bağlantı<select value={access.single ?? shown[0].id} onChange={(e) => set({ single: Number(e.target.value) })}>{shown.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
-        {shown.length === 0 && <p className="blank">Bu yöntem için bağlantı yok. Aşağıdan ekleyin.</p>}
-        {shown.map((c) => <Link key={`${c.id}-${c.model}-${c.limit_usd}-${c.limit_tokens}`} c={c} reload={load} />)}
+        {!many && !cli && shown.length > 1 && <label>Kullanılacak bağlantı<select value={access.single ?? shown[0].id} onChange={(e) => set({ single: Number(e.target.value) })}>{shown.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+        {!cli && shown.length === 0 && <p className="blank">Bu yöntem için bağlantı yok. Aşağıdan ekleyin.</p>}
+        {cli ? <CliPanel chosen={current} onChosen={load}>{current && <Link key={`${current.id}-${current.model}-${current.limit_tokens}`} c={current} reload={load} />}</CliPanel>
+          : shown.map((c) => <Link key={`${c.id}-${c.model}-${c.limit_usd}-${c.limit_tokens}`} c={c} reload={load} />)}
         {access.method !== "cli" && !draft && <p className="actions"><button type="button" onClick={() => setDraft(access.method === "yerel" ? { name: "Yerel sunucu", protocol: "openai", address: "http://127.0.0.1:1234/v1" } : { ...data.presets[0] })}>Bağlantı ekle</button></p>}
         {draft && <form className="panel" onSubmit={add}>
           {access.method !== "yerel" && <label>Hazır adresler<select value={draft.name} onChange={(e) => setDraft({ ...data.presets.find((p) => p.name === e.target.value)! })}>{data.presets.map((p) => <option key={p.name}>{p.name}</option>)}{!data.presets.some((p) => p.name === draft.name) && <option>{draft.name}</option>}</select></label>}

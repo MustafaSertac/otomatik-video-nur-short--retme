@@ -49,6 +49,7 @@ Stüdyo'nun Ayarlar ekranından (`frontend/app/ayarlar`) ayrıdır; ikisi veri p
 | `archive`, `transcripts`, `books` | Döküm okuma, cümle ve sayfa araması, kesit önerisi |
 | `hub`, `seed` | Ses ve sohbet metnini indirme, MinIO; `seed/` üretme ve yükleme |
 | `ai`, `settings` | Bağlantılar, `ask`, harcama sınırı; `.env` anahtarları |
+| `cli` | Claude, Codex ve OpenCode programları: bulma, oturum denetimi, kurulum ve giriş penceresi, çağrı |
 | `flows`, `steps` | Akış durumu ve 9 adım: konu, kesit, kaynak, senaryo, kontrol, ses (yalnız yapay ses seçiliyse), görüntü, üretim, teslim. İstemler `server/prompts/` |
 | `tools` | Ücretli araçlar: ElevenLabs; OpenAI, Google, FLUX, Runway. Seçim `meta.araclar`, anahtar `TOOL_KEY_*` |
 | `align` | Altyazı bölmelerini sesteki duraklamalarla eşler |
@@ -73,6 +74,8 @@ Stüdyo'nun Ayarlar ekranından (`frontend/app/ayarlar`) ayrıdır; ikisi veri p
 - Yapay ses `plan.voice` içindedir: süre ve sahne zamanları ona göredir, `origin` kayıttaki zamanları tutar. Yalnız `set_voice` ve `drop_voice` değiştirir. Yapay içerik video açıklamasında yazar.
 - Araç anahtarı yalnız servisin kendi adresine gider; dosya sunucusuna ve yönlendirmeye gitmez. `TOOL_TEST_ADDRESS` yalnız testler içindir ve yerel adres dışında yok sayılır.
 - Biten adımlar kalıcıdır; bir adım yenilenirse sonrakiler geçersiz olur. Yeniden açılışta **Sürdür**.
+- CLI programları `cli::PROGRAMS` listesindedir; kurulum ve giriş komutları sabittir, panel yalnız hangisinin açılacağını seçer. Yeni program, araçlarının tamamen kapandığı doğrulanmadan eklenmez; Antigravity bu yüzden yok. Gemini CLI kişisel hesaplara kapandı.
+- Codex: salt okunur kum havuzu, kapalı araçlar (`CODEX_OFF`), API anahtarıyla bağlıysa reddedilir. OpenCode: bütün izinler `deny`; tek veritabanı kullandığı için çağrılar kilitle sıralanır; sınır dolunca hata vermeden beklediği için günlüğü izlenir (`opencode_watch`); oturum kaydı iş bitince silinir.
 - Claude CLI alt sürecinden `ANTHROPIC_API_KEY` çıkarılır, yoksa ücretli API'ye geçebilir. Panelden serbest komut yazılamaz.
 - `seed/` ve `share`: sohbet metni, anahtar veya yerel dosya yolu yazılmaz. Sohbet projesinde kelime aralığı ve özet durur. Kayıtlar numarayla değil `path` ile eşlenir.
 - Projenin videoları `projects::films` ile bulunur (`jobs` ve eski kayıtlar için `run_steps`). Revize ve yeniden üretme (`flows::redo`) önceki videoyu silmez; `fresh` çizimi eskisinden değil baştan başlatır. Animasyon stili değişirse çizim her durumda baştan başlar; stil belirtilmezse son filmin stili sürer.
