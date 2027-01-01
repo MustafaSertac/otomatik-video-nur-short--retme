@@ -113,6 +113,22 @@ fn env_is_filled_once_and_other_lines_stay() {
 }
 
 #[test]
+fn card_drawing_is_detected() {
+    use studio::modules::animate::needs_card;
+    for code in ["import * as THREE from 'three';", "import { X } from \"three/addons/x.js\"", "c.getContext('webgl2')", "new THREE.WebGLRenderer()"] { assert!(needs_card(code), "{code}"); }
+    assert!(!needs_card("const x = c.getContext('2d'); // three yerine düz çizim"));
+}
+
+#[test]
+fn local_ai_is_reached_from_the_container() {
+    use studio::modules::ai::reach;
+    assert_eq!(reach("http://127.0.0.1:11434/api/chat", "host.docker.internal"), "http://host.docker.internal:11434/api/chat");
+    assert_eq!(reach("http://localhost:1234/v1/chat/completions", "host.docker.internal"), "http://host.docker.internal:1234/v1/chat/completions");
+    assert_eq!(reach("https://api.openai.com/v1", "host.docker.internal"), "https://api.openai.com/v1");
+    assert_eq!(reach("http://127.0.0.1:11434/api/chat", ""), "http://127.0.0.1:11434/api/chat");
+}
+
+#[test]
 fn seed_has_no_talk_text_or_local_paths() {
     if seed::folder().join("kayitlar.jsonl.gz").is_file() { seed::audit().unwrap(); }
 }

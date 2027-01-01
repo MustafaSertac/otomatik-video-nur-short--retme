@@ -8,7 +8,7 @@
 - Ajan talimatları (`agents/`) ve profilleri (`openbot-transfer.json`)
 - Paketleme ve altyazı araçları, örnek proje, Türkçe belgeler
 - OpenBot ajanlarının üretim araçlarını seçtiren ayarlar sayfası (`ayarlar.html`)
-- Stüdyo: konudan veya seçilen sözden MP4 üreten yerel web paneli (`baslat.cmd`, `server/`, `frontend/`)
+- Stüdyo: konudan veya seçilen sözden MP4 üreten yerel web paneli (`baslat.cmd`, `server/`, `frontend/`); yalnız Docker ile kurulum: `self-hosted/`
 - İş akışını anlatan 14 bölümlük animasyon ve oynatıcı
 
 ## Kapsam dışı

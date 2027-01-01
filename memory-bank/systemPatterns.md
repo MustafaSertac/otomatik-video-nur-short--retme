@@ -87,6 +87,17 @@ Stüdyo'nun Ayarlar ekranından (`frontend/app/ayarlar`) ayrıdır; ikisi veri p
 - `recordings.ready=0`: dizinde var, sesi inmedi. Özeti tutmayan ses hazır sayılmaz.
 - Testler geçici veritabanı ve klasör kurar; gerçek veriye, `.env` dosyasına dokunmaz.
 
+## Docker kurulumu
+
+`self-hosted/`: `Dockerfile` (derleme bağlamı depo kökü), tek başına çalışan `docker-compose.yml`, `baslat.cmd`, `claude-baglan`. Belge: `docs/docker.md`. Kök `docker-compose.yml` ile proje adı, birim ve parolalar ayrıdır.
+
+- `ayar` servisi `video-ekibi ayar-yaz` ile `/veri/.env` dosyasını ve parolaları üretir; diğer servisler parolayı `/parola` biriminden okur. Stüdyo `--docker` ile başlar: servis açmaz, panel derlemez.
+- İmaj değişkenleri: `STUDIO_ENV` (.env yeri), `STUDIO_SECRETS`, `STUDIO_NO_GPU=1`, `STUDIO_HOST_ADDRESS`. Sonuncusu yerel yapay zekâ isteğini konteynerden bilgisayara yönlendirir (`ai::reach`); kayıtlı adres `127.0.0.1` kalır.
+- `STUDIO_NO_GPU=1` iken film kodunda WebGL ve three.js yasaktır (`animate::needs_card`): işlemciyle bir kare 18 saniyeyi aşabiliyor.
+- Claude CLI imaja konmaz; `claude-baglan` onu kalıcı birime kurar.
+- Panel yalnız `127.0.0.1` adresine açılır, çünkü giriş ekranı yoktur. API'nin adres denetimi bunu tek başına sağlamaz: panel `Host` başlığını değiştirerek iletir.
+- İmaj `.github/workflows/studyo-imaji.yml` ile yalnız elle veya `studyo-v*` etiketiyle yayımlanır (`ghcr.io/mustafasertac/video-ekibi-studyo`, amd64).
+
 ## Animasyon
 
 `arac akis` (`tools/src/animate.rs`, `CHAPTERS` bölüm listesi) + `tools/player.html` şablonu → `assets/akis.gif`, `akis.mp4`, `akis.html`. `assets/akis.html` üretilen dosyadır; değişiklik şablonda yapılır.

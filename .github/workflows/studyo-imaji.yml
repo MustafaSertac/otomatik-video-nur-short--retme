@@ -1,0 +1,44 @@
+# Stüdyo imajını derler, çalıştığını dener ve GitHub'ın imaj deposuna koyar.
+# Yalnız elle (Actions → Stüdyo imajı → Run workflow) veya studyo-v2.0.0 gibi bir etiketle başlar.
+name: Stüdyo imajı
+on:
+  workflow_dispatch:
+  push:
+    tags: ['studyo-v*']
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAJ: ghcr.io/mustafasertac/video-ekibi-studyo
+
+jobs:
+  imaj:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Derle
+        run: docker compose -f self-hosted/docker-compose.yml build studyo
+      - name: Boş kurulumda dene
+        run: |
+          docker compose -f self-hosted/docker-compose.yml up -d --wait --wait-timeout 300 || { docker compose -f self-hosted/docker-compose.yml logs; exit 1; }
+          curl -fsS http://127.0.0.1:3000/ -o /dev/null
+          curl -fsS http://127.0.0.1:3000/api/status
+      - name: Yayımla
+        env:
+          ANAHTAR: ${{ secrets.GITHUB_TOKEN }}
+          KULLANICI: ${{ github.actor }}
+          ETIKET: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          echo "$ANAHTAR" | docker login ghcr.io -u "$KULLANICI" --password-stdin
+          docker tag "$IMAJ:latest" "$IMAJ:${GITHUB_SHA::12}"
+          docker push "$IMAJ:${GITHUB_SHA::12}"
+          if [ -n "$ETIKET" ]; then
+            docker tag "$IMAJ:latest" "$IMAJ:${ETIKET#studyo-v}"
+            docker push "$IMAJ:${ETIKET#studyo-v}"
+          fi
+          docker push "$IMAJ:latest"

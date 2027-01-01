@@ -2,6 +2,8 @@
 //!
 //! --no-browser  tarayıcıyı açmaz
 //! --api         yalnız API'yi başlatır (geliştirme için)
+//! --docker      imajın içinde: servisler ayrı konteynerde, panel derlenmiş hazırdır
+//! ayar-yaz      .env dosyasını ve servis parolalarını üretir (Docker kurulumunun ilk adımı)
 //! seed-yaz      veritabanındaki dizinden seed/ dosyalarını üretir
 
 fn main() {
@@ -9,8 +11,10 @@ fn main() {
     let has = |name: &str| args.iter().any(|a| a == name);
     let outcome = if has("seed-yaz") {
         studio::modules::seed::export().map(|r| println!("Seed yazıldı: {r}"))
+    } else if has("ayar-yaz") {
+        studio::launcher::write_secrets()
     } else {
-        studio::launcher::run(!has("--no-browser"), has("--api"))
+        studio::launcher::run(!has("--no-browser"), has("--api"), has("--docker"))
     };
     if let Err(e) = outcome {
         eprintln!("{e}");

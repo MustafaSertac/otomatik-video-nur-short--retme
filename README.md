@@ -25,9 +25,9 @@ Animasyon örnek bir üretim kurulumunu gösterir. Görünen dış araçlar ve �
 
 **Stüdyo** ile bir konu yazıp altyazılı MP4 alabilirsiniz: uygun bölüm ders arşivinden bulunur, animasyonu çizilir, video hazırlanır. İsterseniz sözü kendiniz seçip sahneleri elle düzenleyin. OpenBot gerekmez; Docker Desktop, Node.js ve Rust gerekir.
 
-Windows'ta `baslat.cmd` dosyasına çift tıklayın.
+Windows'ta `baslat.cmd` dosyasına çift tıklayın. Yalnız Docker ile kurmak isterseniz `self-hosted` klasöründe `docker compose up -d --wait` çalıştırın.
 
-[Stüdyo rehberi](docs/studyo.md) · [Konudan videoya akışlar](docs/akislar.md)
+[Stüdyo rehberi](docs/studyo.md) · [Docker ile kurulum](docs/docker.md) · [Konudan videoya akışlar](docs/akislar.md)
 
 ## Hangi paketi indirmeliyim?
 
@@ -98,6 +98,7 @@ Aşağıdaki metni **Video** ajanına gönderin. Kaynak dosyası yüklemeden iş
 | [baslat.cmd](baslat.cmd), [server/](server/) ve [frontend/](frontend/) | Bilgisayarda çalışan arama ve video üretim paneli |
 | [seed/](seed/) | Kitap dizini ve kayıtlı projeler; [kaynak ve koşullar](seed/KAYNAKLAR.md) |
 | [docker-compose.yml](docker-compose.yml) | Stüdyo'nun sürümü sabitlenmiş PostgreSQL, Redis ve MinIO servisleri |
+| [self-hosted/](self-hosted/) | Stüdyonun tamamını Docker ile çalıştıran kurulum |
 | [index.html](index.html) | Standart ZIP ile aynı klasörde açılabilen tanıtım sayfası |
 
 Bağımsız topluluk çalışması. Paketler OpenBot **0.88.0** aktarım ve beceri doğrulayıcılarıyla kontrol edildi. Farklı bir telefonda uçtan uca üretim testi yapılmadı.

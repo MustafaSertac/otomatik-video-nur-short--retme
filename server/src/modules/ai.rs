@@ -71,6 +71,15 @@ fn local_host(address: &str) -> bool {
     url::Url::parse(address).ok().and_then(|u| u.host_str().map(|h| matches!(h, "localhost" | "127.0.0.1" | "[::1]"))).unwrap_or(false)
 }
 
+/// Konteynerin içinden 127.0.0.1 konteynerin kendisidir; yerel yapay zekâ ise bilgisayarda çalışır.
+/// Kayıtlı adres değişmez, yalnız istek `host` adresine gider.
+pub fn reach(address: &str, host: &str) -> String {
+    if host.is_empty() || !local_host(address) { return address.to_string(); }
+    let Ok(mut url) = url::Url::parse(address) else { return address.to_string() };
+    if url.set_host(Some(host)).is_err() { return address.to_string(); }
+    url.to_string()
+}
+
 /// Bağlantı alanlarını denetler. Panelden komut yazılamaz, uzak adres https olmalıdır.
 pub fn validate(c: &Connection) -> Result<()> {
     if c.name.trim().is_empty() || c.name.chars().count() > 80 || c.model.chars().count() > 200 { return Err(invalid!("Bağlantıya kısa bir ad verin.")); }
@@ -400,7 +409,7 @@ fn agent(seconds: u64) -> ureq::Agent {
 }
 
 fn post(address: &str, key: &str, body: &Value, minutes: u64) -> Answer<(u16, Value)> {
-    let mut request = agent(60 * minutes.max(5)).post(address);
+    let mut request = agent(60 * minutes.max(5)).post(reach(address, &config::key("STUDIO_HOST_ADDRESS")));
     if !key.is_empty() { request = request.header("Authorization", format!("Bearer {key}")); }
     let mut reply = request.send_json(body).map_err(|e| Fail::Down(Error::from(e).to_string()))?;
     let status = reply.status().as_u16();
@@ -468,7 +477,7 @@ pub fn models(id: i64) -> Result<Vec<String>> {
         }
         protocol => {
             let (path, list, name) = if protocol == "ollama" { ("/api/tags", "models", "name") } else { ("/models", "data", "id") };
-            let mut request = agent(20).get(format!("{}{path}", c.address));
+            let mut request = agent(20).get(reach(&format!("{}{path}", c.address), &config::key("STUDIO_HOST_ADDRESS")));
             if !key.is_empty() { request = request.header("Authorization", format!("Bearer {key}")); }
             let mut reply = request.call()?;
             let (status, body) = (reply.status().as_u16(), reply.body_mut().read_json::<Value>().unwrap_or_default());

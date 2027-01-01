@@ -12,6 +12,8 @@ use crate::error::{Error, Result};
 use crate::modules::{hub, jobs};
 use crate::{ffmpeg, http, invalid};
 
+/// Servislerin kendi parola dosyasından okuduğu ayarlar.
+const SECRETS: [&str; 4] = ["POSTGRES_PASSWORD", "REDIS_PASSWORD", "MINIO_ACCESS_KEY", "MINIO_SECRET_KEY"];
 const SKIP: [&str; 4] = ["node_modules", ".next", "next-env.d.ts", "tsconfig.tsbuildinfo"];
 /// Sabit sürüm FFmpeg (imageio-ffmpeg paketi, BSD-2; içindeki FFmpeg GPL).
 #[cfg(windows)]
@@ -48,7 +50,7 @@ fn secret() -> String { hex::encode(rand::random::<[u8; 20]>()) }
 /// İlk çalıştırmada .env dosyasını oluşturur ve boş parolaları doldurur; diğer satırlara dokunmaz.
 pub fn fill_env(text: &str, secret: impl Fn() -> String) -> String {
     let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
-    for name in ["POSTGRES_PASSWORD", "REDIS_PASSWORD", "MINIO_ACCESS_KEY", "MINIO_SECRET_KEY"] {
+    for name in SECRETS {
         let value = if name == "MINIO_ACCESS_KEY" { "video-ekibi".into() } else { secret() };
         match lines.iter_mut().find(|l| l.starts_with(&format!("{name}="))) {
             Some(line) => if line.trim_end() == format!("{name}=") { *line = format!("{name}={value}"); },
@@ -70,8 +72,8 @@ fn wake_docker() -> bool {
     false
 }
 
-fn services() -> Result<()> {
-    let env = ROOT.join(".env");
+fn write_env() -> Result<()> {
+    let env = config::env_path();
     let text = match std::fs::read_to_string(&env) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => std::fs::read_to_string(ROOT.join(".env.example"))?,
@@ -82,6 +84,19 @@ fn services() -> Result<()> {
         std::fs::write(&env, full)?;
         config::reload();
     }
+    Ok(())
+}
+
+/// Docker kurulumu: .env dosyasını tamamlar, parolaları servislerin okuyacağı klasöre ayrı dosyalar olarak yazar.
+pub fn write_secrets() -> Result<()> {
+    let folder = PathBuf::from(std::env::var_os("STUDIO_SECRETS").ok_or_else(|| invalid!("STUDIO_SECRETS klasörü belirtilmeli."))?);
+    write_env()?;
+    for name in SECRETS { std::fs::write(folder.join(name), config::key(name))?; }
+    Ok(())
+}
+
+fn services() -> Result<()> {
+    write_env()?;
     if !docker() && !wake_docker() {
         return Err(invalid!("Docker çalışmıyor. Docker Desktop uygulamasını açın, hazır olunca yeniden deneyin."));
     }
@@ -118,6 +133,13 @@ fn install_ffmpeg() -> Result<()> {
 #[cfg(not(windows))]
 fn install_ffmpeg() -> Result<()> { let _ = hub::free_space; Err(invalid!("FFmpeg bulunamadı. Sisteminizin paket yöneticisiyle kurun.")) }
 
+fn start_panel(host: &str) -> Command {
+    let front = ROOT.join("frontend");
+    let mut start = Command::new("node");
+    start.arg(front.join("node_modules/next/dist/bin/next")).args(["start", "-H", host, "-p", "3000"]).env("NEXT_TELEMETRY_DISABLED", "1").current_dir(front);
+    start
+}
+
 /// Paneli gerektiğinde kurup derler ve başlatma komutunu verir.
 fn panel() -> Result<Command> {
     let front = ROOT.join("frontend");
@@ -131,9 +153,7 @@ fn panel() -> Result<Command> {
     let next = front.join("node_modules/next/dist/bin/next");
     step(&front.join(".next/.kurulum"), &digest(&sources)?, "Panel derleniyor",
          Command::new("node").arg(&next).arg("build").env("NEXT_TELEMETRY_DISABLED", "1").current_dir(&front))?;
-    let mut start = Command::new("node");
-    start.arg(next).args(["start", "-H", "127.0.0.1", "-p", "3000"]).env("NEXT_TELEMETRY_DISABLED", "1").current_dir(front);
-    Ok(start)
+    Ok(start_panel("127.0.0.1"))
 }
 
 fn answers() -> bool {
@@ -153,7 +173,10 @@ fn open_browser() {
 struct Panel(Child);
 impl Drop for Panel { fn drop(&mut self) { let _ = self.0.kill(); let _ = self.0.wait(); } }
 
-pub fn run(browser: bool, api_only: bool) -> Result<()> {
+/// `docker`: imajın içinde çalışır. Servisleri compose başlatmıştır, panel derlenmiştir; dışarıya hangi adresten
+/// açılacağını compose dosyasındaki `ports` belirler.
+pub fn run(browser: bool, api_only: bool, docker: bool) -> Result<()> {
+    let browser = browser && !docker;
     let port: u16 = config::get("STUDIO_PORT", "8000").parse().map_err(|_| invalid!("STUDIO_PORT geçersiz."))?;
     let busy = |p: u16| invalid!("{p} numaralı bağlantı noktası kullanımda. Stüdyo zaten açık olabilir: http://localhost:3000");
     if !api_only && answers() {
@@ -164,10 +187,10 @@ pub fn run(browser: bool, api_only: bool) -> Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", port)).map_err(|_| busy(port))?;
     listener.set_nonblocking(true)?;
     if !api_only && TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], 3000)), Duration::from_millis(500)).is_ok() { return Err(busy(3000)); }
-    services()?;
+    if !docker { services()?; }
     config::prepare()?;
     if !ready_ffmpeg() { install_ffmpeg()?; }
-    let panel = if api_only { None } else { Some(panel()?) };
+    let panel = if api_only { None } else { Some(if docker { start_panel("0.0.0.0") } else { panel()? }) };
     let threads = http::start()?;
     let outcome = tokio::runtime::Runtime::new()?.block_on(async {
         let server = axum::serve(tokio::net::TcpListener::from_std(listener)?, http::router()).into_future();
@@ -182,7 +205,7 @@ pub fn run(browser: bool, api_only: bool) -> Result<()> {
                 if child.0.try_wait()?.is_some() || began.elapsed() > Duration::from_secs(60) { return Err(invalid!("Panel başlatılamadı. Yukarıdaki iletiyi kontrol edin.")); }
                 tokio::time::sleep(Duration::from_millis(300)).await;
             }
-            println!("\nStüdyo hazır: http://localhost:3000   Kapatmak için Ctrl+C");
+            if docker { println!("Stüdyo hazır: http://localhost:{}", config::get("STUDYO_PORT", "3000")); } else { println!("\nStüdyo hazır: http://localhost:3000   Kapatmak için Ctrl+C"); }
             if browser { open_browser(); }
             while child.0.try_wait()?.is_none() { tokio::time::sleep(Duration::from_secs(1)).await; }
             Err(invalid!("Panel beklenmedik biçimde kapandı."))

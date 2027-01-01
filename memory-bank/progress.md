@@ -9,7 +9,7 @@ _Son güncelleme: 2027-01-01_
 - Sahne listesinden SRT üretimi
 - Kurulum, uygulama ve entegrasyon belgeleri
 - 14 bölümlük animasyon ve oynatıcı
-- Stüdyo: Rust arka uç, Next.js panel, çift tıkla açılan `baslat.cmd`. Stüdyo testleri: 22 saf, uçtan uca stüdyo, 13 bölümlük akış, 6 bölümlük ücretli araçlar, Redis'siz çalışma; hepsi geçiyor (2027-01-01)
+- Stüdyo: Rust arka uç, Next.js panel, çift tıkla açılan `baslat.cmd`. Stüdyo testleri: 24 saf, uçtan uca stüdyo, 13 bölümlük akış, 6 bölümlük ücretli araçlar, Redis'siz çalışma; hepsi geçiyor (2027-01-01)
 - Akışlar: 9 adım, dört erişim yöntemi, onay, konu listesi, sürdürme; biten videoyu revize etme ve yeniden üretme (ikisinde de görüntü ve animasyon stili değişebilir), önceki sürümler
 - **Videolarım** listesinde küçük resimler: videonun 3. saniyesindeki kare ilk istekte çıkarılır, `outputs/` içinde `.thumb.jpg` olarak saklanır; eski videolarda da çalışır (2026-12-27)
 - Çizim tarayıcısı hatası giderildi: tarayıcı kütüphane klasörüne kuruldu, takılan 8, 11 ve 12 numaralı filmlerin kodu onunla kare çizdi (2026-12-27). Kalın Yağlı Boya stiliyle 58 sn'lik film stüdyoda üretildi: kodlama ve denetim 8,5 dk (1 tur), çizim ve kurgu yaklaşık 4 dk
@@ -17,6 +17,7 @@ _Son güncelleme: 2027-01-01_
 - Eski filmden parça ayırma: kurulu beş stilin beşinde de kareler birebir aynı; kodun yüzde 49–76'sı hazır parçaya geçti, stil başına 14–20 sn, yapay zekâ kullanılmadı (2027-01-01)
 - Ücretli fotoğraflar 4'erli eş zamanlı: sahte servisle test edildi (2027-01-01)
 - Ekran kartı seçeneği: bu bilgisayarda Intel QSV seçiliyor (NVIDIA sürücüsü 512.89, gereken 610+). 15 sn'lik videoda QSV 4,2 sn, işlemci 4,7 sn; QSV dosyası yüzde 22 büyük, yani kazanç küçük (2027-01-01)
+- Docker kurulumu: boş kurulum açıldı, kitap sesi indirilip 24,5 sn'lik video üretildi, çizim tarayıcısı ve Claude CLI kuruldu, Ollama'ya ulaşıldı; imaj yenilenince proje, video ve anahtarlar korundu. Kare başına çizim: Çöp Adam 0,13 sn, WebGL'li kütüphane filmleri 0,6 ile 18 sn üzeri; bu yüzden konteynerde WebGL yasak (2027-01-01)
 - 3B sahneler: 12 hazır Blender klibi (18 MB, depoda), Ayarlar'dan tek tıkla kurulan ve kaldırılan Blender, bilgisayara ve konuya göre "önerilir / önerilmez" etiketi. Panelden gerçek kurulum, 19 sn'lik klipli ve özel çizimli video, iptal, sürdürme ve kaldırma denendi (yapay zekâ yanıtları sahte); GTX 1650'de 45 sn'lik video için ölçülen çizim süresi yaklaşık 17 dk (2026-12-27)
 - Eş zamanlı film kodlama (1–4, Ayarlar'dan): sayı sınırı ve tek tek çizim sahte işlerle test edildi (2026-12-27)
 - Doğa videoları: Wikimedia kaynağı (iletişim adresi ister), izin ayarı, siteden elle indirip ekleme. Gerçek arama ve bir şelale videosunun indirilmesi denendi (2026-12-27)
@@ -35,6 +36,7 @@ _Son güncelleme: 2027-01-01_
 
 ## Doğrulanmamış
 
+- Docker kurulumunda Claude oturumu ve yapay zekânın yazdığı film; WebGL yasağının kütüphane stillerinin görünüşüne etkisi; imajı yayımlayan GitHub iş akışı; Linux sunucu ve macOS
 - ElevenLabs, OpenAI, Google, FLUX ve Runway'in gerçek servisleriyle üretim (anahtar yok; istek biçimleri resmî belgelerden alındı)
 - Yeni hareket kurallarıyla yapay zekânın yazdığı film; kütüphane stillerinde `hareket.js` kullanımı
 - Hazır parçaların gerçek filmde kazandırdığı süre ve yapay zekânın iki dosyayı doğru ayırması

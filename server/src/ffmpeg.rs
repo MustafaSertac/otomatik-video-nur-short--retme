@@ -155,6 +155,9 @@ pub fn log(args: Vec<OsString>) -> Result<String> {
 /// Bir programı süre sınırı ve iptal denetimiyle çalıştırır; standart çıktı satırları `line` işlevine gider.
 /// Başarısızsa hata çıktısının sonunu döner. Alt süreçleriyle birlikte durdurur.
 pub fn wait(command: &mut Command, seconds: u64, cancelled: &dyn Fn() -> bool, line: &dyn Fn(&str)) -> Result<String> {
+    // Alt süreçler (Node'un açtığı tarayıcı) ayrı grupta olsun ki iptalde birlikte kapansın.
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(command, 0);
     let mut child = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| Error::Invalid(format!("Program başlatılamadı: {e}")))?;
     let (out, err) = (child.stdout.take().unwrap(), child.stderr.take().unwrap());
     let (send, lines) = std::sync::mpsc::channel::<String>();
@@ -168,6 +171,8 @@ pub fn wait(command: &mut Command, seconds: u64, cancelled: &dyn Fn() -> bool, l
         if let Some(stop) = stop {
             #[cfg(windows)]
             { let _ = self::command("taskkill").args(["/T", "/F", "/PID", &child.id().to_string()]).stdout(Stdio::null()).stderr(Stdio::null()).status(); }
+            #[cfg(unix)]
+            { let _ = self::command("kill").args(["-9", "--", &format!("-{}", child.id())]).stdout(Stdio::null()).stderr(Stdio::null()).status(); }
             let _ = child.kill();
             let _ = child.wait();
             return Err(stop);

@@ -126,6 +126,13 @@ pub fn lint(code: &str) -> Vec<String> {
     out
 }
 
+/// Ekran kartıyla çizen kod: WebGL veya three.js.
+pub fn needs_card(code: &str) -> bool { let low = code.to_lowercase(); ["webgl", "'three", "\"three"].iter().any(|w| low.contains(w)) }
+
+/// Docker imajında tarayıcı ekran kartına ulaşamaz; WebGL'li bir kare işlemciyle saniyeler sürer.
+fn no_card() -> bool { config::key("STUDIO_NO_GPU") == "1" }
+const FLAT: &str = "# Bu bilgisayarda ekran kartı yok\nYukarıda izin verilse de WebGL ve three.js kullanma, adlarını kodda geçirme. Stilin görünüşünü yalnız Canvas 2D ve SVG ile kur; derinliği katman, ölçek ve gölgeyle ver. Her karede bütün tuvali getImageData ile işleme; ağır dokuları bir kez çizip sakla.";
+
 /// Ekrandaki yazı yalnız videonun kendi kelimelerinden oluşabilir.
 pub fn foreign(texts: &[String], material: &str) -> Vec<String> {
     let known: Vec<String> = fold(material).split(|c: char| !is_word(c)).filter(|w| !w.is_empty()).map(str::to_string).collect();
@@ -234,8 +241,9 @@ pub fn make(run: &Run, project: i64, job: &Job, used: &mut Vec<Used>) -> Result<
     let _ = std::fs::remove_file(dir.join("tamam.json"));
     write_page(&dir, &p, own)?;
 
-    let system = format!("{}\n\n{}", include_str!("../../prompts/genel.md"), if own { include_str!("../../prompts/film-cop-adam.md").to_string() }
+    let mut system = format!("{}\n\n{}", include_str!("../../prompts/genel.md"), if own { include_str!("../../prompts/film-cop-adam.md").to_string() }
         else { format!("{}\n\n# Stil kural kitabı ({})\n\n{}", include_str!("../../prompts/film-stil.md"), style.asil, styles::guide(&slug)?) });
+    if no_card() { system += &format!("\n\n{FLAT}"); }
     let mut base = format!("Başlık: {}\nSüre: {:.2} saniye\n<veri>\n{}</veri>\n", p.title, p.duration, scenes(&p));
     if !notes.is_empty() { base += &format!("\nKullanıcının isteği:\n{notes}\n"); }
     // Hazır parçalar varsa yapay zekâ onları yeniden yazmaz, yalnız sahneleri yazar.
@@ -272,6 +280,7 @@ pub fn make(run: &Run, project: i64, job: &Job, used: &mut Vec<Used>) -> Result<
             else { format!("{base}\n{}Sorunlar:\n- {}\n\nSorunları gider. {HOW}", code.show(), problems.join("\n- ")) };
         code = write(ask, &code, used)?;
         problems = code.lint();
+        if no_card() && (needs_card(&code.parts) || needs_card(&code.film)) { problems.push("WebGL veya three.js var; bu bilgisayarda ekran kartı yok, Canvas 2D veya SVG kullan.".into()); }
         let mut slow = 0.0;
         if problems.is_empty() {
             code.write(&dir)?;

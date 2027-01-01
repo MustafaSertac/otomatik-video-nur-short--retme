@@ -8,6 +8,7 @@
 - Animasyon stilleri: Lemo-Opuscar `439b98a`, `STYLE_LIBRARY_DIR` klasöründe ayrı kopya. `~/lemo-opuscar` başka bir becerinindir, dokunulmaz.
 - İsteğe bağlı Blender 5.2.6 LTS (GPL): indirme 406 MB, açılınca 916 MB. Kendi kurulumu olan `BLENDER_EXE` yazar.
 - Windows'ta Rust için Visual Studio C++ araçları gerekir.
+- Docker imajı: Debian trixie, Node 24, aynı FFmpeg 9.0.2 paketinin Linux sürümü, Noto yazı tipleri; 1,7 GB (indirme yaklaşık 440 MB).
 - Hedef: OpenBot 0.88.0 aktarım biçimi (`openbot-instance-transfer`, sürüm 1).
 - Metin dosyaları UTF-8 ve LF (`.gitattributes`). `dist/`, `work/` ve `.env*` git dışıdır.
 
@@ -33,6 +34,7 @@ npm --prefix frontend run typecheck
 
 ## Bilinen tuzaklar
 
+- Docker kurulumunu denerken ayrı proje adı ve bağlantı noktası verin: `STUDYO_PORT=3100 docker compose -p video-ekibi-deneme -f self-hosted/docker-compose.yml up -d --wait`.
 - Ayrı bir git çalışma kopyasında `.env` ve FFmpeg bulunmaz; Rust testlerinden önce `POSTGRES_*`, `REDIS_*`, `MINIO_*` ve `VIDEO_FFMPEG` ortam değişkenleri verilmeli.
 - Çalışan `video-ekibi.exe` üzerine derlenemez. Deneme sunucusunu başka adla kopyalayıp çalıştırın.
 - `--api` dahil başlatıcı `docker compose up` çalıştırır. Başka parolayla açılan deneme sunucusu gerçek servisleri yeniden kurabilir; denemede başlatıcıyı kullanmayın.

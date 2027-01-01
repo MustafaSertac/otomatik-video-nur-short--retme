@@ -32,9 +32,9 @@ pub fn set_key(name: &str, value: &str) -> Result<()> {
     let mail = value.split_once('@').is_some_and(|(a, b)| !a.is_empty() && b.contains('.') && !b.contains('@'));
     if name == "WIKIMEDIA_CONTACT" && !value.is_empty() && ((!mail && !value.starts_with("https://")) || value.contains(['(', ')'])) { return Err(invalid!("Bir e-posta adresi veya https ile başlayan bir web adresi yazın.")); }
     let _one = LOCK.lock().unwrap();
-    let path = config::ROOT.join(".env");
+    let path = config::env_path();
     let text = std::fs::read_to_string(&path).or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { Ok(String::new()) } else { Err(e) })?;
-    let mut part = tempfile::Builder::new().prefix(".env.").tempfile_in(&*config::ROOT)?;
+    let mut part = tempfile::Builder::new().prefix(".env.").tempfile_in(path.parent().unwrap_or(&config::ROOT))?;
     part.write_all(replace(&text, name, value).as_bytes())?;
     part.persist(path).map_err(|e| e.error)?;
     config::reload();

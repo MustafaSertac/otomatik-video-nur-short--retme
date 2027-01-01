@@ -1,0 +1,127 @@
+# Stüdyo'nun tamamı: docker compose up -d --wait   →   http://localhost:3000
+# Yalnız Docker gerekir; bu dosya tek başına da çalışır. Parolalar ilk açılışta üretilir.
+# Kök klasördeki docker-compose.yml (baslat.cmd) ile veri paylaşmaz.
+#
+# İsteğe bağlı ayarlar, bu dosyanın yanına koyacağınız .env dosyasında:
+#   STUDYO_PORT=3000           panelin bağlantı noktası
+#   ARSIV_KLASORU=D:/dersler   panelde /arsiv olarak görünen kendi kayıtlarınız
+#   SES_KLASORU=E:/sesler      indirilen seslerin duracağı klasör (tamamı yaklaşık 120 GB)
+name: video-ekibi-docker
+
+x-studyo: &studyo
+  image: ghcr.io/mustafasertac/video-ekibi-studyo:${STUDYO_SURUM:-latest}
+  build:
+    context: ..
+    dockerfile: self-hosted/Dockerfile
+
+services:
+  ayar:
+    <<: *studyo
+    command: [video-ekibi, ayar-yaz]
+    network_mode: none
+    volumes:
+      - veri:/veri
+      - parola:/parola
+
+  studyo:
+    <<: *studyo
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    shm_size: 1gb
+    depends_on:
+      ayar: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      minio: {condition: service_healthy}
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      MINIO_ENDPOINT: minio:9000
+      # Panelde 127.0.0.1 yazan yerel yapay zekâya (Ollama, LM Studio) buradan ulaşılır.
+      STUDIO_HOST_ADDRESS: host.docker.internal
+      STUDYO_PORT: ${STUDYO_PORT:-3000}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      # Panelde giriş ekranı yoktur. 127.0.0.1 kısmını silerseniz ağdaki herkes kullanabilir.
+      - 127.0.0.1:${STUDYO_PORT:-3000}:3000
+    volumes:
+      - veri:/veri
+      - gecici:/sesler/gecici
+      - ${SES_KLASORU:-sesler}:/sesler/minio:ro
+      - ${ARSIV_KLASORU:-./arsiv}:/arsiv:ro
+    healthcheck:
+      test: [CMD, curl, -fsS, -o, /dev/null, 'http://127.0.0.1:3000/api/status']
+      interval: 5s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+
+  postgres:
+    image: postgres:19.0-trixie@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
+    command: >-
+      postgres -c shared_buffers=1GB -c effective_cache_size=4GB -c work_mem=32MB
+      -c maintenance_work_mem=512MB -c max_wal_size=4GB -c random_page_cost=1.1 -c jit=off
+    shm_size: 1gb
+    restart: unless-stopped
+    depends_on:
+      ayar: {condition: service_completed_successfully}
+    environment:
+      POSTGRES_USER: video_ekibi
+      POSTGRES_DB: video_ekibi
+      POSTGRES_PASSWORD_FILE: /parola/POSTGRES_PASSWORD
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+      - postgres:/var/lib/postgresql
+      - parola:/parola:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U video_ekibi -d video_ekibi']
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  redis:
+    # Yalnız önbellek: diske yazmaz.
+    image: redis:8.12.2-trixie@sha256:1a83f8503a70bf0197c8a1dbf96a12ade5954714e9170955cc6e9159431b7a71
+    command:
+      - sh
+      - -c
+      - exec redis-server --save "" --appendonly no --maxmemory 256mb --maxmemory-policy volatile-lru --requirepass "$$(cat /parola/REDIS_PASSWORD)"
+    restart: unless-stopped
+    depends_on:
+      ayar: {condition: service_completed_successfully}
+    volumes:
+      - parola:/parola:ro
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$(cat /parola/REDIS_PASSWORD)" redis-cli ping | grep -q PONG']
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  minio:
+    image: coollabsio/minio:RELEASE.2025-10-15T17-29-55Z@sha256:69b55a1c1c5dc285ce04db96689f5b2102317fc77a50680a1874ca6efd1c87f9
+    entrypoint:
+      - sh
+      - -c
+      - export MINIO_ROOT_USER="$$(cat /parola/MINIO_ACCESS_KEY)" MINIO_ROOT_PASSWORD="$$(cat /parola/MINIO_SECRET_KEY)"; exec minio server /data
+    restart: unless-stopped
+    depends_on:
+      ayar: {condition: service_completed_successfully}
+    volumes:
+      - ${SES_KLASORU:-sesler}:/data
+      - parola:/parola:ro
+    healthcheck:
+      test: [CMD, mc, ready, local]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+volumes:
+  veri:
+  parola:
+  postgres:
+  sesler:
+  gecici:

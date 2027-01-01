@@ -9,6 +9,8 @@ Kendi bilgisayarınızda çalışır.
 
 ## Başlatma
 
+Yalnız Docker ile, başka bir şey kurmadan çalıştırmak için [Docker ile kurulum](docker.md) sayfasına bakın. Ekran kartını ve bütün çizim stillerini kullanmak için aşağıdaki yolu izleyin.
+
 Bir kez kurulması gerekenler: [Docker Desktop](https://www.docker.com/products/docker-desktop/), [Node.js 20.9+](https://nodejs.org) ve [Rust](https://rustup.rs). Sonra depo klasöründeki **`baslat.cmd`** dosyasına çift tıklayın. macOS ve Linux'ta:
 
 ```sh

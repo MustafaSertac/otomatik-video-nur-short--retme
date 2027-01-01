@@ -14,10 +14,13 @@ pub static ROOT: LazyLock<PathBuf> = LazyLock::new(|| {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf()
 });
 
+/// .env dosyasının yeri. Docker imajında kalıcı birimdedir (STUDIO_ENV).
+pub fn env_path() -> PathBuf { std::env::var_os("STUDIO_ENV").map_or_else(|| ROOT.join(".env"), PathBuf::from) }
+
 static FILE: LazyLock<RwLock<HashMap<String, String>>> = LazyLock::new(|| RwLock::new(read_env()));
 
 fn read_env() -> HashMap<String, String> {
-    let text = std::fs::read_to_string(ROOT.join(".env")).unwrap_or_default();
+    let text = std::fs::read_to_string(env_path()).unwrap_or_default();
     text.trim_start_matches('\u{feff}').lines().filter_map(|line| {
         let line = line.trim();
         if line.starts_with('#') { return None; }

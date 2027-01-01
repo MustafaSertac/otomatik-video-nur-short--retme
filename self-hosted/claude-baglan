@@ -1,0 +1,10 @@
+#!/bin/sh
+# Claude CLI'yi kalıcı birime kurar ve oturum açtırır: docker compose exec studyo claude-baglan
+# CLI imaja konmaz; kullanıcı isteyince Anthropic'in kendi adresinden iner.
+set -e
+if ! command -v claude >/dev/null; then
+    echo "Claude CLI indiriliyor, birkaç dakika sürebilir"
+    curl -fsSL https://claude.ai/install.sh -o /tmp/claude-kur.sh
+    bash /tmp/claude-kur.sh
+fi
+exec claude auth login

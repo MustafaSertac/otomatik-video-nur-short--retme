@@ -1,0 +1,16 @@
+*
+!Cargo.toml
+!Cargo.lock
+!.env.example
+!server
+!tools
+!frontend
+!seed
+!self-hosted/claude-baglan
+!self-hosted/yazitipleri.conf
+seed/projeler
+**/node_modules
+**/.next
+**/target
+**/.env
+**/.env.local

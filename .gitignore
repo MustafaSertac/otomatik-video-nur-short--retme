@@ -13,3 +13,6 @@ next-env.d.ts
 *.tsbuildinfo
 !.env.example
 target/
+
+# Docker kurulumu
+self-hosted/arsiv/
