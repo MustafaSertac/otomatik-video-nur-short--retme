@@ -12,7 +12,7 @@ use crate::args;
 use crate::config::{self, FPS, HEIGHT, WIDTH};
 use crate::error::{Error, Result};
 use crate::ffmpeg::{self, Run};
-use crate::{invalid, media};
+use crate::{db, invalid, media};
 
 fn header() -> String {
     let (font, quote) = (config::get("VIDEO_FONT", "Segoe UI"), config::get("VIDEO_QUOTE_FONT", "Georgia"));
@@ -60,6 +60,18 @@ pub fn subtitles(p: &Project, light: impl Fn(f64, bool) -> bool) -> String {
         out += &format!("Dialogue: 1,{},{},Draft,TASLAK · doğrulanmamış alıntı\n", stamp(0.0), stamp(p.duration));
     }
     out
+}
+
+/// Kullanıcı ekran kartıyla kodlamayı kapattı mı? Kapatmadıkça çalışan kart kendiliğinden kullanılır.
+pub fn card_allowed() -> Result<bool> { Ok(db::one("SELECT value FROM meta WHERE key='kodlayici'", &[])?.is_none_or(|r| r["value"] != "islemci")) }
+pub fn allow_card(auto: bool) -> Result<()> {
+    db::execute("INSERT INTO meta VALUES('kodlayici',$1) ON CONFLICT(key) DO UPDATE SET value=excluded.value", &[&if auto { "otomatik" } else { "islemci" }]).map(|_| ())
+}
+/// Sıradaki üretimin kodlayıcısı. Bir üretim boyunca değişmesin diye başta bir kez sorulur.
+pub fn encoder() -> Result<&'static str> { Ok(if card_allowed()? { ffmpeg::card().encoder.unwrap_or(ffmpeg::CPU) } else { ffmpeg::CPU }) }
+pub fn encoding() -> Result<Value> {
+    let card = ffmpeg::card();
+    Ok(json!({"auto": card_allowed()?, "encoder": encoder()?, "card": card.encoder.map(|_| card.name), "note": card.note}))
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -137,6 +149,7 @@ pub fn render(project_id: i64, version: i32, job: &Job) -> Result<Value> {
     let folder = work.path();
     let (plan, total) = (&project.plan, project.duration);
     let parts = shots(&plan.scenes);
+    let encoder = encoder()?;
     let everything: i64 = parts.iter().map(|p| p.frames).sum();
     job.update(0.0, "Sahneler hazırlanıyor");
 
@@ -147,7 +160,7 @@ pub fn render(project_id: i64, version: i32, job: &Job) -> Result<Value> {
         let Some(shot) = parts.get(i) else { break };
         let outcome = shot_args(shot, i, plan.dim).and_then(|mut a| {
             a.extend(args!["-an", "-frames:v", shot.frames, "-r", FPS]);
-            a.extend(ffmpeg::video_args(18));
+            a.extend(ffmpeg::video_args(encoder, 18));
             a.extend(args!["-video_track_timescale", 15360, format!("{i:03}.mp4")]);
             ffmpeg::run(a, Run { cwd: Some(folder), cancelled: Some(&|| failed.load(Ordering::Relaxed) || job.cancelled()), ..Default::default() })
         });
@@ -191,7 +204,7 @@ pub fn render(project_id: i64, version: i32, job: &Job) -> Result<Value> {
         format!("{voice},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]")
     };
     a.extend(args!["-filter_complex", format!("[0:v]ass=text.ass[o];{audio}"), "-map", "[o]", "-map", "[a]"]);
-    a.extend(ffmpeg::video_args(20));
+    a.extend(ffmpeg::video_args(encoder, 20));
     a.extend(args!["-r", FPS, "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                    "-c:a", "aac", "-b:a", "192k", "-t", total, "-movflags", "+faststart", "film.mp4"]);
     ffmpeg::run(a, Run { cwd: Some(folder), total: Some(total), cancelled: Some(&|| job.cancelled()),
@@ -209,5 +222,5 @@ pub fn render(project_id: i64, version: i32, job: &Job) -> Result<Value> {
     let target = out.join(format!("{name}.mp4"));
     std::fs::rename(&film, &target)?;
     Ok(json!({"file": format!("{name}.mp4"), "srt": format!("{name}.srt"), "credits": format!("{name}.txt"), "draft": project.draft,
-              "version": version, "duration": length, "bytes": target.metadata()?.len(), "encoder": ffmpeg::encoder()}))
+              "version": version, "duration": length, "bytes": target.metadata()?.len(), "encoder": encoder}))
 }

@@ -97,6 +97,9 @@ fn install_browser(job: &Job) -> Result<()> {
 
 /// Kütüphaneyi sabit sürümle kurar (yaklaşık 150 MB) ve çizim tarayıcısını hazırlar. Eksik olanı tamamlar, kuruluysa beklemez.
 pub fn install(job: &Job) -> Result<Value> {
+    // Aynı anda kodlanan filmler kütüphaneyi birlikte kurmaya kalkmasın.
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = job.turn(&ONE, &|| job.update(0.05, "Çizim kütüphanesi hazırlanıyor"))?;
     let (folder, mark) = (library(), library().join(".studyo-kurulum"));
     if installed() { install_browser(job)?; return Ok(json!({"installed": true})); }
     let git = |args: &[&str]| { let mut c = ffmpeg::command("git"); c.args(args).env("MSYS_NO_PATHCONV", "1").env("GIT_TERMINAL_PROMPT", "0").current_dir(&folder); c };

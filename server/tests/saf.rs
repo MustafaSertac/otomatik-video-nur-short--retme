@@ -228,3 +228,42 @@ fn blender_archive() {
     assert!(out.join("lib/a.txt").is_file());
     assert!(blender::unpack(&pack("../../kacak.txt"), &out, &job).is_err());
 }
+
+#[test]
+fn old_driver_is_explained() {
+    assert_eq!(studio::ffmpeg::needed_driver("Required: 13.1 Found: 11.1\nThe minimum required Nvidia driver for nvenc is 610.00 or newer"), Some("610.00"));
+    assert_eq!(studio::ffmpeg::needed_driver("Cannot load nvcuda.dll"), None);
+}
+
+/// Eski film kodla ikiye ayrılır: çizimler taşınır, sahneler kalır, iki hâl aynı kareyi verir; bozulursa dosya çıkmaz.
+#[test]
+fn old_film_is_split() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let parser = root.join("../frontend/node_modules/typescript/lib/typescript.js");
+    assert!(parser.is_file(), "Önce npm --prefix frontend ci çalıştırın.");
+    let tmp = tempfile::tempdir().unwrap();
+    let (lib, work) = (tmp.path().join("lib"), tmp.path().join("is"));
+    for d in [&lib.join("core/render"), &work] { std::fs::create_dir_all(d).unwrap(); }
+    std::fs::write(tmp.path().join("package.json"), r#"{"type":"module"}"#).unwrap();
+    // Tarayıcı yerine filmi Node içinde çalıştıran sahte sayfa; kare, çizilen değerdir.
+    std::fs::write(lib.join("core/render/page.mjs"), "import fs from 'fs'; import { pathToFileURL } from 'url';
+export const closeServer = () => {};
+export const openDemo = async d => { globalThis.window = globalThis; (0, eval)(fs.readFileSync(d + '/veri.js', 'utf8')); await import(pathToFileURL(d + '/film.js')); return { page: { evaluate: async (f, t) => f(t), screenshot: async () => Buffer.from(JSON.stringify(window.KARE)) }, browser: { close: async () => {} } }; };").unwrap();
+    for f in ["index.html", "hareket.js"] { std::fs::write(work.join(f), "").unwrap(); }
+    let run = |film: &str| {
+        let source = tmp.path().join("eski.js");
+        std::fs::write(&source, format!("{film}\nconst dolgu = `{}`;\n", "x".repeat(3200))).unwrap();
+        let _ = std::fs::remove_file(work.join("parcalar.js"));
+        let out = std::process::Command::new("node").arg(root.join("kits/parcala.mjs")).args([&lib, &parser, &source, &work]).output().unwrap();
+        (out.status.success(), std::fs::read_to_string(work.join("parcalar.js")).unwrap_or_default(), String::from_utf8_lossy(&out.stderr).into_owned())
+    };
+    let (ok, parts, log) = run("const FILM = window.FILM, W = 10;\nlet T = 0, sayi = 1; // FILM zamanı\nfunction kutu(x) { return x * W + T + sayi; }\nfunction s1(t) { return kutu(t); }\nconst sahneler = [t => s1(t), t => kutu(1), t => kutu(t + FILM.sure)];\nwindow.DUR = FILM.sure;\nwindow.render = T0 => { T = T0; sayi += 2; sayi--; sayi = 3; window.KARE = sahneler[Math.floor(T0) % 3](T0); };\nwindow.render(0);");
+    assert!(ok, "{log}");
+    assert!(parts.contains("function kutu") && parts.contains("const W = 10") && parts.contains("ata_T"), "{parts}");
+    assert!(!parts.contains("FILM") && !parts.contains("function s1") && !parts.contains("sahneler"), "{parts}");
+    let film = std::fs::read_to_string(work.join("yeni0/film.js")).unwrap();
+    assert!(film.contains("function s1") && film.contains("ata_T(T0)") && !film.contains("function kutu"), "{film}");
+    // Kareler farklıysa (burada her açılışta değişen sayaç) parça dosyası çıkmaz.
+    let (ok, parts, log) = run("globalThis.N = (globalThis.N || 0) + 1;\nwindow.render = t => { window.KARE = [t, globalThis.N]; };");
+    assert!(!ok && parts.is_empty() && log.contains("aynı kareyi çizmedi"), "{log}");
+}

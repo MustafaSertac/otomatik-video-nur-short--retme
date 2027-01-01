@@ -81,8 +81,9 @@ Biten videonun yanında ve **Videolarım** listesinde iki düğme vardır:
 **Çöp Adam** hazır setle çizilir ve hızlıdır. [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) kütüphanesinden 99 stil daha vardır; bir stilin ilk filminde yapay zekâ bütün çizimi kodlar, süre ve kullanım belirgin biçimde artar.
 
 - Yapay zekâ yalnız çizim kodunu yazar; dosya, komut ve internet erişimi yoktur. Kareleri stüdyo çizip denetler, en çok 4 tur düzelttirir. Çizim tarayıcısı eksikse film kodlanmadan önce kurulur; çizim aracı yine de çalışmazsa akış, tur harcamadan durur.
+- Birden çok film sıradayken sahneleri aynı anda kodlanır. Sayıyı **Ayarlar → Animasyon hızı** bölümünden seçin (1–4, ilk değer 2). Çizim tek tek yapılır. Sayı arttıkça kullanım sınırınız daha çabuk dolar.
 - İnsan yürüyüşünü stüdyonun hazır hesabı (`server/kits/hareket.js`) planlar: basan ayak yerde kaymaz, kişi durunca ayaklarını toplar. Yapay zekâ, hareketin yoğun olduğu 4 anın art arda karelerine de bakar. Eski videolar kendiliğinden değişmez; yeniden üretmek gerekir.
-- Bir stilin ilk filmi onaylanıp üretilince zemin, ışık, figür ve eşya çizimleri `work/studio/setler/<stil>/parcalar.js` dosyasında saklanır. Sonraki filmlerde yapay zekâ yalnız sahneleri yazar; görünüm de tutarlı kalır. Bir filme istediğiniz düzeltme bu dosyayı değiştirmez. Parçaları beğenmezseniz stilin klasörünü silin, sonraki film onları yeniden yazar.
+- Bir stilin ilk filmi onaylanıp üretilince zemin, ışık, figür ve eşya çizimleri `work/studio/setler/<stil>/parcalar.js` dosyasında saklanır. Sonraki filmlerde yapay zekâ yalnız sahneleri yazar; görünüm de tutarlı kalır. Bir filme istediğiniz düzeltme bu dosyayı değiştirmez. Tek dosyalı eski filmlerin çizimleri stüdyo açılınca arkada kendiliğinden ayrılır; yapay zekâ kullanılmaz. Parçaları beğenmezseniz stilin klasörünü silin, sonraki film onları yeniden yazar.
 - Ekranda yalnız sözde geçen kelimeler yazılabilir. Peygamberler, sahabeler ve kutsal kişiler çizdirilmez.
 - Görsel üreten servis isteyen 3 stil kilitlidir. "Henüz denenmedi" yazan stiller bu bilgisayarda film üretmemiştir.
 - Altyazı koyu zeminde beyaz, açık zeminde koyu yazılır.

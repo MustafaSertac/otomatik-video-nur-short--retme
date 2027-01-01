@@ -16,7 +16,7 @@ use tower_http::services::ServeFile;
 
 use crate::error::{Error, Result};
 use crate::modules::archive::{self, Scope};
-use crate::modules::{ai, blender, books, flows, hub, jobs, projects, render, seed, settings, share, stock, styles, tools};
+use crate::modules::{ai, animate, blender, books, flows, hub, jobs, projects, render, seed, settings, share, stock, styles, tools};
 use crate::{config, db, ffmpeg, invalid, media, missing};
 
 impl IntoResponse for Error {
@@ -98,7 +98,7 @@ impl Find {
 async fn status() -> Result<Json<Value>> {
     reply(|| {
         let mut row = db::one("SELECT count(*) recordings, coalesce(sum(duration),0) seconds, coalesce(sum(segment_count),0) segments, coalesce(sum(ready),0) ready FROM recordings", &[])?.unwrap();
-        row["encoder"] = json!(ffmpeg::encoder());
+        row["encoder"] = json!(render::encoder()?);
         row["providers"] = json!(stock::providers());
         row["data"] = json!(config::DATA.to_string_lossy());
         Ok(row)
@@ -212,10 +212,12 @@ struct Decide { version: i32, #[serde(default)] choice: Value, #[serde(default)]
 #[derive(Deserialize)]
 struct Allow { auto: bool }
 #[derive(Deserialize)]
+struct Films { films: usize }
+#[derive(Deserialize)]
 struct Key { name: String, value: String }
 
 fn settings_view() -> Result<Value> {
-    Ok(json!({"access": ai::access()?, "connections": ai::connections()?, "presets": ai::presets(), "stock": stock::providers(), "auto_download": stock::allowed()?, "tools": tools::view()?}))
+    Ok(json!({"access": ai::access()?, "connections": ai::connections()?, "presets": ai::presets(), "stock": stock::providers(), "auto_download": stock::allowed()?, "films": jobs::films()?, "encoding": render::encoding()?, "tools": tools::view()?}))
 }
 
 fn flow_routes() -> Router {
@@ -242,7 +244,9 @@ fn flow_routes() -> Router {
         .route("/api/blender/install", post(async || accepted(|| jobs::add("blender-kurulum", json!({}), None)).await))
         .route("/api/blender/{slug}/clip", get(async |Path(slug): Path<String>, request: Request| send(run(move || blender::clip(&slug)).await?, false, request).await))
         .route("/api/settings", get(async || reply(settings_view).await).put(async |Body(a): Body<ai::Access>| reply(move || { ai::set_access(&a)?; settings_view() }).await))
+        .route("/api/settings/films", post(async |Body(f): Body<Films>| reply(move || { jobs::set_films(f.films)?; settings_view() }).await))
         .route("/api/settings/downloads", post(async |Body(a): Body<Allow>| reply(move || { stock::allow(a.auto)?; settings_view() }).await))
+        .route("/api/settings/encoding", post(async |Body(a): Body<Allow>| reply(move || { render::allow_card(a.auto)?; settings_view() }).await))
         .route("/api/settings/tools", post(async |Body(c): Body<tools::Choice>| reply(move || { tools::choose(&c)?; settings_view() }).await))
         .route("/api/settings/voices", get(async || reply(tools::voices).await))
         .route("/api/projects/{id}/voice", delete(async |Path(id): Path<i64>| reply(move || { projects::drop_voice(&projects::get(id)?)?; project(id) }).await))
@@ -304,6 +308,7 @@ pub fn handlers() {
     jobs::handler("ses-toplu", "toplu", |j| hub::download(&hub::pending(j.payload["source"].as_str(), j.payload["book"].as_str())?, j));
     jobs::handler("sohbet-metni", "genel", hub::index_talks);
     jobs::handler("stil-kurulum", "genel", styles::install);
+    jobs::handler("parca-ayirma", "cizim", |j| Ok(json!({"split": animate::split(j.payload["style"].as_str().unwrap_or(""), j)?})));
     jobs::handler("blender-kurulum", "genel", blender::install);
     jobs::handler("akis", "zeka", flows::work);
     jobs::handler("akis-goruntu", "cizim", flows::work);
@@ -317,8 +322,11 @@ pub fn start() -> Result<Vec<std::thread::JoinHandle<()>>> {
     ai::init()?;
     flows::init()?;
     handlers();
+    // Kart açılışta arkada denenir; açılışı bekletmez, ayarlar ekranı ve ilk üretim hazır sonucu bulur.
+    std::thread::spawn(ffmpeg::card);
     let threads = jobs::start()?;
     flows::recover()?;
+    for style in animate::unsplit() { jobs::add("parca-ayirma", json!({"style": style}), None)?; }
     seed::prepare()?;
     Ok(threads)
 }

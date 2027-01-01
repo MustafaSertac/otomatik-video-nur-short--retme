@@ -1,5 +1,6 @@
 //! Akışların uçtan uca testi: sahte CLI ve sahte HTTP servisiyle, geçici veritabanı ve geçici .env üzerinde.
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
 use std::time::{Duration, Instant};
 
 use axum::http::HeaderMap;
@@ -111,13 +112,14 @@ fn flows_end_to_end() {
     ai::init().unwrap();
     flows::init().unwrap();
     http::handlers();
+    jobs::handler("deneme-film", "cizim", pretend);
     let threads = jobs::start().unwrap();
     assert_eq!(api.job("/api/import", json!({"folder": api.folder.to_string_lossy()}), 60)["result"]["added"], 1);
     let address = server(&api.rt);
     let f = Flow { api: &api, order };
 
     #[allow(clippy::type_complexity)]
-    let parts: [(&str, fn(&Flow, &str)); 12] = [("yarı otomatik", gated), ("stil değiştirme", restyle), ("3B sahneler", solid), ("indirme izni", permission), ("uydurma kesit", invented), ("sınır ve sürdürme", limit), ("iptal", cancelled), ("ikinci göz", second_eye),
+    let parts: [(&str, fn(&Flow, &str)); 13] = [("yarı otomatik", gated), ("stil değiştirme", restyle), ("eş zamanlı filmler", together), ("3B sahneler", solid), ("indirme izni", permission), ("uydurma kesit", invented), ("sınır ve sürdürme", limit), ("iptal", cancelled), ("ikinci göz", second_eye),
         ("kapanış", restart), ("yöntemler", methods), ("anahtar", secrets), ("liste ve depo", sharing)];
     for (name, part) in parts {
         let began = Instant::now();
@@ -284,6 +286,32 @@ fn solid(f: &Flow, _: &str) {
     let view = f.api.get("/api/blender");
     assert_eq!((&view["installed"], view["scenes"].as_array().unwrap().len()), (&json!(false), 12));
     assert!(f.api.call("GET", "/api/blender/..%2f..%2fkomut/clip", None).0.is_client_error());
+}
+
+static CODING: [AtomicUsize; 2] = [AtomicUsize::new(0), AtomicUsize::new(0)];
+static DRAWING: [AtomicUsize; 2] = [AtomicUsize::new(0), AtomicUsize::new(0)];
+/// Kodlama ve çizim yerine bekler; aynı anda kaç işin sürdüğünü ve en yüksek sayıyı tutar.
+fn pretend(job: &jobs::Job) -> studio::error::Result<Value> {
+    let hold = |c: &[AtomicUsize; 2], ms| { let n = c[0].fetch_add(1, SeqCst) + 1; c[1].fetch_max(n, SeqCst); std::thread::sleep(Duration::from_millis(ms)); c[0].fetch_sub(1, SeqCst); };
+    hold(&CODING, 1500);
+    let _turn = animate::drawing(job, 0.5)?;
+    hold(&DRAWING, 150);
+    Ok(Value::Null)
+}
+
+/// Seçilen sayıda film birlikte kodlanır, çizim hep tek tektir.
+fn together(f: &Flow, _: &str) {
+    assert_eq!(f.api.get("/api/settings")["films"], 2, "ilk değer 2 olmalı");
+    for bad in [0, 5] { assert!(f.api.call("POST", "/api/settings/films", Some(json!({"films": bad}))).0.is_client_error()); }
+    for want in [2usize, 1, 4] {
+        assert_eq!(f.api.call("POST", "/api/settings/films", Some(json!({"films": want}))).1["films"], want);
+        for c in [&CODING, &DRAWING] { c[1].store(0, SeqCst); }
+        let ids: Vec<i64> = (0..if want == 1 { 2 } else { 5 }).map(|n| jobs::add("deneme-film", json!({"n": n, "want": want}), None).unwrap()["id"].as_i64().unwrap()).collect();
+        let end = Instant::now() + Duration::from_secs(30);
+        while !ids.iter().all(|i| jobs::get(*i).unwrap()["status"] == "done") { assert!(Instant::now() < end, "işler bitmedi"); std::thread::sleep(Duration::from_millis(50)); }
+        assert_eq!((CODING[1].load(SeqCst), DRAWING[1].load(SeqCst)), (want, 1), "{want} film seçiliyken");
+    }
+    f.api.call("POST", "/api/settings/films", Some(json!({"films": 2})));
 }
 
 /// Doğa videoları izin verilmeden inmez; işareti kaldırılan inmez; izin kalıcı olunca sorulmaz.

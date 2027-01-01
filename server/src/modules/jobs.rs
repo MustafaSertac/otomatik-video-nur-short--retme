@@ -2,14 +2,14 @@
 use std::collections::{HashMap, HashSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Condvar, LazyLock, Mutex, RwLock};
+use std::sync::{Condvar, LazyLock, Mutex, MutexGuard, RwLock, TryLockError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
 use crate::error::{Error, Result};
-use crate::{db, missing};
+use crate::{db, invalid, missing};
 
 type Handler = fn(&Job) -> Result<Value>;
 
@@ -18,8 +18,20 @@ static WAKE: (Mutex<()>, Condvar) = (Mutex::new(()), Condvar::new());
 static STOP: AtomicBool = AtomicBool::new(false);
 static CANCEL: LazyLock<Mutex<HashSet<i64>>> = LazyLock::new(Default::default);
 
+/// Aynı anda en çok bu kadar filmin sahneleri kodlanır; kullanıcı 1 ile bu sayı arasında seçer.
+pub const MAX_FILMS: usize = 4;
+pub fn films() -> Result<usize> {
+    Ok(db::one("SELECT value FROM meta WHERE key='film_sayisi'", &[])?.and_then(|r| r["value"].as_str()?.parse().ok()).unwrap_or(2).clamp(1, MAX_FILMS))
+}
+pub fn set_films(count: usize) -> Result<()> {
+    if !(1..=MAX_FILMS).contains(&count) { return Err(invalid!("1 ile {MAX_FILMS} arasında bir sayı seçin.")); }
+    db::execute("INSERT INTO meta VALUES('film_sayisi',$1) ON CONFLICT(key) DO UPDATE SET value=excluded.value", &[&count.to_string()])?;
+    WAKE.1.notify_all();
+    Ok(())
+}
+
 /// Uzun işler birbirini bekletmesin diye her türün kendi sırası vardır.
-pub const LANES: [(&str, usize); 7] = [("genel", 2), ("video", 1), ("ses", 2), ("toplu", 1), ("zeka", 2), ("cizim", 1), ("arac", 2)];
+pub const LANES: [(&str, usize); 7] = [("genel", 2), ("video", 1), ("ses", 2), ("toplu", 1), ("zeka", 2), ("cizim", MAX_FILMS), ("arac", 2)];
 
 pub struct Job {
     pub id: i64,
@@ -38,6 +50,19 @@ impl Job {
 
     pub fn check(&self) -> Result<()> {
         if self.cancelled() { Err(Error::Cancelled) } else { Ok(()) }
+    }
+
+    /// Aynı anda tek işin yapabileceği bölüm için sıra bekler; beklerken iptal edilebilir.
+    pub fn turn<'a>(&self, lock: &'a Mutex<()>, waiting: &dyn Fn()) -> Result<MutexGuard<'a, ()>> {
+        let mut told = false;
+        loop {
+            self.check()?;
+            match lock.try_lock() {
+                Ok(guard) => return Ok(guard),
+                Err(TryLockError::Poisoned(e)) => return Ok(e.into_inner()),
+                Err(TryLockError::WouldBlock) => { if !told { waiting(); told = true; } std::thread::sleep(Duration::from_millis(100)); }
+            }
+        }
     }
 
     pub fn update(&self, progress: f64, message: &str) {
@@ -92,10 +117,12 @@ fn claim(kinds: &[String]) -> Result<Option<(String, Job)>> {
             id: row.get(0), payload: serde_json::from_str(row.get(2)).unwrap_or_default(), project_id: row.get(3), last: Mutex::new(None) }))))
 }
 
-fn work(lane: &'static str) {
+fn work(lane: &'static str, place: usize) {
     let kinds: Vec<String> = HANDLERS.read().unwrap().iter().filter(|(_, v)| v.1 == lane).map(|(k, _)| k.to_string()).collect();
     while !STOP.load(Ordering::Relaxed) {
-        let (kind, job) = match claim(&kinds) {
+        // Seçilen film sayısından fazla olan çizim işçileri yeni iş almaz.
+        let open = if lane == "cizim" && place > 0 { films().map(|n| place < n) } else { Ok(true) };
+        let (kind, job) = match open.and_then(|open| if open { claim(&kinds) } else { Ok(None) }) {
             Ok(Some(found)) => found,
             other => {
                 if let Err(e) = other { eprintln!("Kuyruk okunamadı: {e}"); }
@@ -124,7 +151,7 @@ fn work(lane: &'static str) {
 pub fn start() -> Result<Vec<JoinHandle<()>>> {
     STOP.store(false, Ordering::Relaxed);
     db::execute("UPDATE jobs SET status='failed',message='Uygulama kapandığı için yarım kaldı. Yeniden başlatın.' WHERE status='running'", &[])?;
-    Ok(LANES.iter().flat_map(|&(lane, count)| (0..count).map(move |_| std::thread::spawn(move || work(lane)))).collect())
+    Ok(LANES.iter().flat_map(|&(lane, count)| (0..count).map(move |place| std::thread::spawn(move || work(lane, place)))).collect())
 }
 
 pub fn stop(threads: Vec<JoinHandle<()>>) {

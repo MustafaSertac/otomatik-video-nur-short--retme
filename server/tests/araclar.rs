@@ -23,10 +23,17 @@ const KEY: &str = "arac-gizli-anahtar-987";
 
 /// Gelen ücretli istekler ve sıradaki isteğin davranışı.
 #[derive(Clone, Default)]
-struct Fake { calls: Arc<Mutex<Vec<(String, Value)>>>, mode: Arc<Mutex<String>>, address: Arc<Mutex<String>>, image: Bytes, video: Bytes, sound: Bytes }
+struct Fake { calls: Arc<Mutex<Vec<(String, Value)>>>, mode: Arc<Mutex<String>>, address: Arc<Mutex<String>>, busy: Arc<Mutex<[usize; 2]>>, image: Bytes, video: Bytes, sound: Bytes }
 impl Fake {
     fn paid(&self) -> Vec<(String, Value)> { self.calls.lock().unwrap().clone() }
     fn next(&self, mode: &str) { *self.mode.lock().unwrap() = mode.into(); }
+    /// Aynı anda süren isteklerin en yüksek sayısını tutar.
+    async fn hold(&self) {
+        { let mut b = self.busy.lock().unwrap(); b[0] += 1; b[1] = b[1].max(b[0]); }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        self.busy.lock().unwrap()[0] -= 1;
+    }
+    fn peak(&self) -> usize { std::mem::take(&mut self.busy.lock().unwrap()[1]) }
     fn log(&self, name: &str, body: &Value) -> usize { let mut c = self.calls.lock().unwrap(); c.push((name.into(), body.clone())); c.len() }
     fn at(&self, path: &str) -> String { format!("{}{path}", self.address.lock().unwrap()) }
 }
@@ -46,6 +53,7 @@ async fn speech(State(f): State<Fake>, Part(voice): Part<String>, h: HeaderMap, 
 async fn openai(State(f): State<Fake>, h: HeaderMap, Json(b): Json<Value>) -> Response {
     keyed(&h, "authorization", "Bearer ");
     let n = f.log("openai", &b);
+    f.hold().await;
     let mode = f.mode.lock().unwrap().clone();
     if mode == "bakiye" && n % 2 == 0 { return (StatusCode::PAYMENT_REQUIRED, Json(json!({"error": {"message": format!("no credit for {KEY}")}}))).into_response(); }
     if mode == "red" && b["prompt"].as_str().unwrap().ends_with("shot 2") { return (StatusCode::BAD_REQUEST, Json(json!({"error": {"message": "blocked"}}))).into_response(); }
@@ -75,6 +83,7 @@ async fn runway(State(f): State<Fake>, h: HeaderMap, Json(b): Json<Value>) -> Js
     keyed(&h, "authorization", "Bearer ");
     assert_eq!(h["x-runway-version"], "2024-11-06");
     f.log("runway", &b);
+    f.hold().await;
     Json(json!({"id": "is-1"}))
 }
 /// Dosya sunucusuna anahtar gitmez.
@@ -223,7 +232,9 @@ fn narrated(s: &Studio, f: &Fake) {
     let whole = LINES.map(|l| l.2).join(" ").chars().count() as f64;
     assert!((scenes(&p)[1]["start_sec"].as_f64().unwrap() - letters / whole * 16.0).abs() < 0.01 && scenes(&p)[1]["estimated"] == false, "{p}");
     let count = at(&r, "goruntu")["picks"].as_array().unwrap().len();
+    f.peak();
     let r = s.act(&r, "/steps/goruntu/approve", json!({"skip": [1]}));
+    assert_eq!(f.peak(), (count - 1).min(4), "fotoğraflar eş zamanlı istenmeli");
     assert_eq!((r["status"].as_str(), f.paid().len()), (Some("bitti"), count), "{r}");
     let p = s.plan(&r);
     assert!(scenes(&p)[..2].iter().all(|x| x["asset_id"].is_null()) && scenes(&p)[2..].iter().all(|x| x["asset_id"].is_i64()), "{p}");
@@ -265,10 +276,13 @@ fn unpaid(s: &Studio, f: &Fake) {
     let count = at(&r, "goruntu")["picks"].as_array().unwrap().len();
     let r = s.act(&r, "/steps/goruntu/approve", json!({}));
     assert!(place(&r) == ("durdu", "goruntu") && r["message"].as_str().unwrap().contains("bakiye") && !r.to_string().contains(KEY), "{r}");
-    assert_eq!(f.paid().len(), 2);
+    // Yoldaki istekler beklenir ve ödenenler saklanır; sürdürünce yalnız eksikler istenir.
+    let first = f.paid().len();
+    let paid = first - first / 2;
+    assert!(first >= 2 && first <= count, "{first}");
     f.next("");
     let r = s.act(&r, "/resume", json!({}));
-    assert_eq!((r["status"].as_str(), f.paid().len()), (Some("bitti"), count + 1), "{r}");
+    assert_eq!((r["status"].as_str(), f.paid().len()), (Some("bitti"), first + count - paid), "{r}");
     s.clear(&r);
 }
 
@@ -288,6 +302,7 @@ fn refused(s: &Studio, f: &Fake) {
 fn videos(s: &Studio, f: &Fake) {
     for (kind, tool, low) in [("video", "google", 3), ("video", "flux", 5), ("video", "runway", 2), ("gorsel", "flux", 0), ("gorsel", "google", 0)] {
         f.calls.lock().unwrap().clear();
+        f.peak();
         s.tools(json!({kind: {"tool": tool}}));
         let r = s.begin("", kind, "goruntu");
         assert_eq!((place(&r), at(&r, "goruntu")["tool"].as_str(), f.paid().len()), (("onay", "goruntu"), Some(tool), 0), "{r}");
@@ -295,6 +310,7 @@ fn videos(s: &Studio, f: &Fake) {
         assert_eq!(r["status"], "bitti", "{tool}: {r}");
         assert!(scenes(&s.plan(&r)).iter().all(|x| x["asset_id"].is_i64()));
         let calls = f.paid();
+        if tool == "runway" { assert_eq!(f.peak(), 1, "videolar sırayla üretilmeli"); }
         assert!(calls.iter().all(|c| c.0 == tool));
         if kind == "video" {
             let asked = calls.iter().map(|c| c.1["duration"].as_i64().or_else(|| c.1["response_format"]["duration"].as_str()?.trim_end_matches('s').parse().ok()).unwrap()).collect::<Vec<_>>();

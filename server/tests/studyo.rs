@@ -230,8 +230,18 @@ fn rendering(api: &Api, root: &Path) {
     let (status, mut p) = api.save(&p, None);
     assert_eq!(status, 200, "{p}");
     assert_eq!(p["draft"], true);
+    // Kart ilk açılışta kendiliğinden seçilir; kapatılınca işlemciye dönülür ve seçim kalıcıdır.
+    let encoding = |auto: bool| api.call("POST", "/api/settings/encoding", Some(json!({"auto": auto}))).1["encoding"].clone();
+    let first = api.get("/api/settings")["encoding"].clone();
+    assert_eq!(first["auto"], true, "{first}");
+    assert_eq!(first["card"].is_null(), first["encoder"] == ffmpeg::CPU, "{first}");
+    assert_eq!((&encoding(false)["encoder"], &api.get("/api/settings")["encoding"]["auto"]), (&json!(ffmpeg::CPU), &json!(false)));
+    let plain = api.job(&format!("/api/projects/{}/render", p["id"]), json!({}), 120);
+    assert_eq!((&plain["status"], &plain["result"]["encoder"]), (&json!("done"), &json!(ffmpeg::CPU)), "{plain}");
+    assert_eq!(encoding(true), first);
     let job = api.job(&format!("/api/projects/{}/render", p["id"]), json!({}), 120);
     assert_eq!(job["status"], "done", "{job}");
+    assert_eq!(job["result"]["encoder"], first["encoder"]);
     let file = job["result"]["file"].as_str().unwrap();
     assert!(file.contains("taslak"));
     let info = ffmpeg::probe(config::outputs().join(file)).unwrap();

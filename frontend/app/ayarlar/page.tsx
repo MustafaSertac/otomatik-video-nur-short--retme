@@ -95,6 +95,13 @@ export default function SettingsPage() {
         </form>}
       </section>
       <section id="araclar"><h2>Üretim araçları</h2><ToolsPanel tools={data.tools} onSaved={setData} /></section>
+      <section id="kodlama"><h2>Video kodlama</h2>
+        <label className="check"><input type="checkbox" checked={data.encoding.auto} onChange={async (e) => { setError(""); try { setData(await api<Settings>("/settings/encoding", { method: "POST", json: { auto: e.target.checked } })); } catch (x) { setError(message(x)); } }} />Ekran kartı uygunsa videoyu onunla kodla</label>
+        <p className="small muted">{!data.encoding.auto ? "Kapalı: videolar işlemciyle kodlanır." : data.encoding.card ? `${data.encoding.card} bulundu, videolar onunla kodlanır.` : "Kullanılabilir ekran kartı bulunamadı, videolar işlemciyle kodlanır."} {data.encoding.note}</p>
+      </section>
+      <section id="hiz"><h2>Animasyon hızı</h2>
+        <label>Aynı anda kodlanacak film sayısı<select value={data.films} onChange={async (e) => { setError(""); try { setData(await api<Settings>("/settings/films", { method: "POST", json: { films: Number(e.target.value) } })); } catch (x) { setError(message(x)); } }}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} film</option>)}</select></label>
+        <p className="small muted">Her filmi ayrı bir yapay zekâ çağrısı yazar. Sayı arttıkça birden çok film daha erken biter, ama kullanım sınırınız da daha çabuk dolar. Çizim her zaman tek tek yapılır. Süren filmler etkilenmez.</p></section>
       <section id="indirme"><h2>Doğa videoları</h2>
         <label className="check"><input type="checkbox" checked={data.auto_download} onChange={async (e) => { setError(""); try { setData(await api<Settings>("/settings/downloads", { method: "POST", json: { auto: e.target.checked } })); } catch (x) { setError(message(x)); } }} />Doğa videolarını benim için otomatik indir</label>
         <p className="small muted">{data.auto_download ? "Açık: stüdyo bulduğu videoları sormadan indirir." : "Kapalı: stüdyo bulduğu videoları önce gösterir, siz izin verince indirir."}</p>

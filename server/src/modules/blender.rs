@@ -342,7 +342,7 @@ pub fn film(run: &Run, visual: &Value, job: &Job) -> Result<()> {
 fn encode(folder: &Path, count: u64, target: &Path, job: &Job) -> Result<()> {
     let mut a = args!["-framerate", config::FPS, "-i", folder.join("%05d.jpg"), "-frames:v", count, "-vf",
         format!("scale={}:{}:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p", config::WIDTH, config::HEIGHT)];
-    a.extend(ffmpeg::video_args(17));
+    a.extend(ffmpeg::video_args(super::render::encoder()?, 17));
     a.extend(args!["-movflags", "+faststart", target]);
     ffmpeg::run(a, ffmpeg::Run { cancelled: Some(&|| job.cancelled()), ..Default::default() })
 }

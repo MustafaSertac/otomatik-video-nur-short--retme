@@ -1,5 +1,6 @@
 //! Akış adımları. Yapay zekâ seçer ve önerir, kod doğrular: saniye, alıntı, kaynak ve lisans yapay zekâdan alınmaz.
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 
 use serde_json::{Value, json};
 
@@ -412,19 +413,51 @@ fn create(run: &Run, id: i64, kind: &str, job: &Job, used: &mut Vec<Used>) -> Re
     Ok(Outcome::Look(out, "Görüntüler ücretli bir serviste üretilecek. Tarifleri okuyup karar verin.".into()))
 }
 
+/// Aynı anda istenen fotoğraf sayısı. Beklenen süre servisin yanıtıdır, bu bilgisayarı yormaz. Videolar sırayla üretilir.
+const PHOTOS: usize = 4;
+type Made<'a> = (&'a Value, std::result::Result<i64, tools::Trouble>, Vec<Used>);
+
+/// Çekimleri en çok `count` tanesi aynı anda olacak biçimde üretir; sonuç çekim sırasındadır.
+/// Biri durdurucu hata verirse yenisi başlamaz, ama yoldakiler beklenir: ücreti ödenmiş dosya kaybolmaz.
+fn together<'a>(picks: &'a [Value], count: usize, offer: &Value, job: &Job) -> Vec<Made<'a>> {
+    let (next, done, halt) = (AtomicUsize::new(0), AtomicUsize::new(0), AtomicBool::new(false));
+    let tell = |n: usize| job.update(n as f64 / picks.len() as f64, &format!("{} üretiyor: {n} / {} bitti", text(&offer["tool_name"]), picks.len()));
+    tell(0);
+    let work = || {
+        let mut out = Vec::new();
+        while !halt.load(SeqCst) && !job.cancelled() {
+            let n = next.fetch_add(1, SeqCst);
+            let Some(pick) = picks.get(n) else { break };
+            let mut log = Vec::new();
+            let made = tools::picture(offer, pick, job, &mut log);
+            if matches!(made, Err(tools::Trouble::Stop(_))) { halt.store(true, SeqCst); }
+            tell(done.fetch_add(1, SeqCst) + 1);
+            out.push((n, (pick, made, log)));
+        }
+        out
+    };
+    let mut all: Vec<(usize, Made)> = std::thread::scope(|s| {
+        let threads: Vec<_> = (0..count.min(picks.len())).map(|_| s.spawn(work)).collect();
+        threads.into_iter().flat_map(|t| t.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    });
+    all.sort_by_key(|x| x.0);
+    all.into_iter().map(|x| x.1).collect()
+}
+
 /// İzin verilen çekimleri üretir ve sahnelere yerleştirir. Biten dosya kaydedilir; sürdürmede yeniden ücret ödenmez.
 fn produce(id: i64, offer: Value, job: &Job, used: &mut Vec<Used>) -> Result<Outcome> {
     let picks = offer["picks"].as_array().cloned().unwrap_or_default();
-    let (mut assets, mut refused) = (Vec::new(), Vec::<String>::new());
-    for (n, pick) in picks.iter().enumerate() {
-        job.check()?;
-        job.update(n as f64 / picks.len() as f64, &format!("{} üretiyor: {} / {}", text(&offer["tool_name"]), n + 1, picks.len()));
-        match tools::picture(&offer, pick, job, used) {
+    let (mut assets, mut refused, mut stopped) = (Vec::new(), Vec::<String>::new(), None);
+    for (pick, made, log) in together(&picks, if offer["kind"] == "video" { 1 } else { PHOTOS }, &offer, job) {
+        used.extend(log);
+        match made {
             Ok(asset) => { let mut row = pick.clone(); row["asset_id"] = json!(asset); assets.push(row); }
             Err(tools::Trouble::Refused(why)) => refused.push(format!("Sahne {}: {why}", pick["first"])),
-            Err(tools::Trouble::Stop(e)) => return Err(e),
+            Err(tools::Trouble::Stop(e)) => { stopped.get_or_insert(e); }
         }
     }
+    if let Some(e) = stopped { return Err(e); }
+    job.check()?;
     if assets.is_empty() && !refused.is_empty() { return Err(invalid!("Hiçbir görüntü üretilemedi. {}", refused[0])); }
     let mut p = projects::get(id)?;
     // Önceki üretimin görüntüsü, bu kez istenmeyen sahnede kalmasın.

@@ -1,12 +1,14 @@
 # Güncel durum
 
-_Son güncelleme: 2026-12-27_
+_Son güncelleme: 2027-01-01_
 
 ## Şu an
 
 Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor, video çıkıyor. Kullanım: [docs/studyo.md](../docs/studyo.md), [docs/akislar.md](../docs/akislar.md).
 
-Son eklenen: 3B sahneler (`blender.rs`, `server/kits/blender/`).
+Son eklenen (kullanıcı isteği, hız için): hazır çizim parçaları eski filmlerden kendiliğinden ayrılır; ücretli fotoğraflar ve film kodlama eş zamanlı (Ayarlar → **Animasyon hızı**); ekran kartıyla kodlama Ayarlar'da seçenek.
+
+Ondan önce: 3B sahneler (`blender.rs`, `server/kits/blender/`).
 
 Ondan önce: kütüphane stillerinde hazır çizim parçaları (`parcalar.js`); ikinci filmden sonra yapay zekâ yalnız sahneleri yazar (kullanıcı isteği, hız için).
 
@@ -17,6 +19,8 @@ Ondan önce: kütüphane stillerinde hazır çizim parçaları (`parcalar.js`); 
 ## Kararlar
 
 - Arka uç ve depo araçları Rust (kullanıcı kararı). Eski Python sürümü `backend/` ve `studio.py` içinde karşılaştırma için duruyor; kullanıcı kalmasını istedi (2026-12-27).
+- Kodda arama yapmadan önce memory bank'e bakılır (kullanıcı kuralı, `CLAUDE.md`).
+- Fotoğraflar eş zamanlı, video sırayla üretilir (kullanıcı kararı, 2027-01-01).
 - Belirleyici olan sağlayıcı değil erişim yöntemi: CLI (varsayılan), tek API, çok yönlü, yerel.
 - Öncelik kolay kullanım (kullanıcı isteği). Yeni özellik eklerken açılış ekranı sade kalmalı.
 - Ses, görsel ve video için ücretli araçlar Stüdyo ayarlarından seçilir (kullanıcı isteği). Whisper, Sora ve Veo yok: Whisper kullanılmıyor, Sora kapatıldı, Veo da Gemini API'den kalktı (yerine Gemini Omni Flash).
@@ -31,7 +35,8 @@ Ondan önce: kütüphane stillerinde hazır çizim parçaları (`parcalar.js`); 
 ## Sıradaki adım
 
 - Yeni insan hareketiyle bir Çöp Adam ve bir kütüphane filmi üretip izle (yalnız eski film kodlarıyla denendi, yapay zekâ çağrılmadı).
-- Aynı kütüphane stilinde art arda iki film üretip hazır parçaların kazandırdığı süreyi ölç. Kurulu dört eski stilde (kuru boya, yağlı boya, su mürekkebi, kazıma film) ilk film parçaları ayırır, kazanç ikincide başlar.
+- Aynı kütüphane stilinde art arda iki film üretip hazır parçaların kazandırdığı süreyi ölç. Kurulu beş eski stilin parçaları açılışta ayrıldığı için kazanç ilk filmde beklenir.
+- İki filmi gerçek yapay zekâyla aynı anda kodlat, süreyi ve kullanım sınırını izle.
 - 3B sahnelerle gerçek yapay zekânın seçtiği bir video üretip izle.
 - Kullanıcı Ayarlar'a Wikimedia iletişim adresini yazınca indirmeyi bu kimlikle yeniden dene (yeni kimlikle henüz denenmedi).
 - Yerel Ollama modeliyle akışı bir kez dene.

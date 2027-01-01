@@ -59,7 +59,7 @@ export type Connection = {
   month_input: number; month_output: number; month_cost: number; has_key: boolean; priced: boolean; program: string | null;
 };
 export type Access = { method: "cli" | "api" | "coklu" | "yerel"; single: number | null; order: number[]; paid_fallback: boolean };
-export type Settings = { access: Access; connections: Connection[]; presets: { name: string; protocol: string; address: string; model?: string }[]; stock: Provider[]; auto_download: boolean; tools: Tool[] };
+export type Settings = { access: Access; connections: Connection[]; presets: { name: string; protocol: string; address: string; model?: string }[]; stock: Provider[]; auto_download: boolean; films: number; encoding: { auto: boolean; encoder: string; card: string | null; note: string }; tools: Tool[] };
 export type ToolOption = { id: string; name: string; env: string; has_key: boolean; model: string; keys: string; price: string };
 /** Bir işin (ses, görsel, video) seçili ücretli aracı ve seçenekleri. */
 export type Tool = { kind: "ses" | "gorsel" | "video"; name: string; tool: string; tool_name: string; model: string; voice: string; voice_name: string; ready: boolean; options: ToolOption[] };

@@ -80,7 +80,7 @@ docker compose cp postgres:/tmp/yedek.dump yedek.dump
 
 [3B sahneleri Blender ile çizmek](akislar.md#3b-sahneler) isteğe bağlıdır ve ekran kartı ister; hazır klipler istemez.
 
-NVIDIA kartı ve sürücüsü uygunsa MP4 kartla kodlanır. Değilse işlemci kullanılır, ayrıca ayar gerekmez. Paketteki FFmpeg 9.0.2, NVIDIA sürücüsünün 610 veya üstü olmasını ister.
+Stüdyo açılırken NVIDIA, Intel ve AMD kartlarını dener; çalışanı MP4 kodlamada kullanır, yoksa işlemciyle sürer. **Ayarlar → Video kodlama** bölümünde hangisinin kullanıldığı yazar, isterseniz kapatırsınız. Paketteki FFmpeg 9.0.2, NVIDIA sürücüsünün 610 veya üstü olmasını ister; güncelledikten sonra stüdyoyu yeniden açın.
 
 ## Sınırlar
 

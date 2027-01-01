@@ -1,6 +1,7 @@
 //! Animasyon filmi: yapay zekâ yalnız sahne kodunu yazar; çizen, denetleyen ve kaydeden bu modüldür.
 //! Film kodu yalnız yerel dosyaları görebilen bir sayfada çalışır (kits/sayfa.html).
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard};
 use std::time::Instant;
 
 use serde_json::{Value, json};
@@ -20,7 +21,11 @@ const PAGE: &str = include_str!("../../kits/sayfa.html");
 const KIT: &str = include_str!("../../kits/cop-adam/kit.js");
 const MOTION: &str = include_str!("../../kits/hareket.js");
 const CHECK: &str = include_str!("../../kits/denetle.mjs");
+const SPLIT: &str = include_str!("../../kits/parcala.mjs");
 const ROUNDS: usize = 4;
+/// Filmler aynı anda kodlanır ama tek tek çizilir: çizim bütün işlemciyi kullanır, kare süresi de ancak böyle doğru ölçülür.
+static DRAW: Mutex<()> = Mutex::new(());
+pub fn drawing(job: &Job, at: f64) -> Result<MutexGuard<'static, ()>> { job.turn(&DRAW, &|| job.update(at, "Çizim sırası bekleniyor")) }
 
 pub fn folder(run: i64) -> PathBuf { config::DATA.join("filmler").join(run.to_string()) }
 
@@ -133,10 +138,41 @@ pub fn setup_error(text: &str) -> bool {
     ["headless browser for playwright", "browserType.launch", "ERR_MODULE_NOT_FOUND", "Program başlatılamadı"].iter().any(|s| text.contains(s))
 }
 
+/// Parçaları henüz ayrılmamış eski filmi olan stiller.
+pub fn unsplit() -> Vec<String> {
+    styles::STYLES.iter().map(|s| s.slug.clone()).filter(|s| s != OWN && styles::old_kit(s).is_file() && !styles::kit(s).is_file() && !styles::old_kit(s).with_file_name("ayrilamadi.txt").is_file()).collect()
+}
+
+/// Eski filmin çizimlerini yapay zekâ kullanmadan parcalar.js dosyasına ayırır. Araç iki hâlin aynı kareleri çizdiğini denetler;
+/// olmazsa nedeni yazılır ve stilin sonraki filminde parçaları yapay zekâ ayırır.
+pub fn split(slug: &str, job: &Job) -> Result<bool> {
+    styles::find(slug)?;
+    let (kit, old, parser) = (styles::kit(slug), styles::old_kit(slug), config::ROOT.join("frontend/node_modules/typescript/lib/typescript.js"));
+    if !parser.is_file() || !styles::installed() { return Ok(false); }
+    let _turn = drawing(job, 0.05)?;
+    // Sıra beklerken başka bir film ayırmış olabilir.
+    if !unsplit().iter().any(|s| s == slug) { return Ok(kit.is_file()); }
+    job.update(0.05, "Önceki filmin çizimleri hazır parçalara ayrılıyor");
+    let work = tempfile::Builder::new().prefix("parca-").tempdir_in(config::temp())?;
+    let (dir, script) = (work.path(), config::DATA.join("araclar").join("parcala.mjs"));
+    std::fs::create_dir_all(script.parent().unwrap())?;
+    for (path, text) in [(script.clone(), SPLIT), (dir.join("index.html"), PAGE), (dir.join("hareket.js"), MOTION), (dir.join("package.json"), r#"{"type":"module"}"#)] { std::fs::write(path, text)?; }
+    let done = ffmpeg::wait(styles::node().arg(&script).arg(styles::library()).arg(&parser).arg(&old).arg(dir).current_dir(styles::library()), 180, &|| job.cancelled(), &|_| {})
+        .and_then(|_| Ok(std::fs::read_to_string(dir.join("parcalar.js"))?)).and_then(|parts| match lint(&parts) { l if l.is_empty() => Ok(parts), l => Err(invalid!("{}", l.join("; "))) });
+    match done {
+        Ok(parts) => { let part = kit.with_extension("yeni"); std::fs::write(&part, parts)?; std::fs::rename(part, kit)?; Ok(true) }
+        Err(Error::Cancelled) => Err(Error::Cancelled),
+        // Araç çalışmadıysa kod suçlanmaz, sonra yeniden denenir.
+        Err(e) => { eprintln!("{slug} çizimleri ayrılamadı: {e}"); if !setup_error(&e.to_string()) { std::fs::write(old.with_file_name("ayrilamadi.txt"), e.to_string())?; } Ok(false) }
+    }
+}
+
 struct Report { problems: Vec<String>, slowest: f64 }
 
 /// Örnek kareleri çizer ve ölçer.
-fn inspect(dir: &Path, p: &Project, material: &str, job: &Job) -> Result<Report> {
+fn inspect(dir: &Path, p: &Project, material: &str, job: &Job, at: f64) -> Result<Report> {
+    let _turn = drawing(job, at)?;
+    job.update(at, "Deneme kareleri çiziliyor");
     let script = config::DATA.join("araclar").join("denetle.mjs");
     std::fs::create_dir_all(script.parent().unwrap())?;
     std::fs::write(&script, CHECK)?;
@@ -203,6 +239,7 @@ pub fn make(run: &Run, project: i64, job: &Job, used: &mut Vec<Used>) -> Result<
     let mut base = format!("Başlık: {}\nSüre: {:.2} saniye\n<veri>\n{}</veri>\n", p.title, p.duration, scenes(&p));
     if !notes.is_empty() { base += &format!("\nKullanıcının isteği:\n{notes}\n"); }
     // Hazır parçalar varsa yapay zekâ onları yeniden yazmaz, yalnız sahneleri yazar.
+    if !own && code.film.is_empty() && unsplit().contains(&slug) { split(&slug, job)?; }
     let kit = if own { String::new() } else { std::fs::read_to_string(styles::kit(&slug)).unwrap_or_default() };
     if !own && kit.is_empty() && code.film.is_empty() && let Ok(old) = std::fs::read_to_string(styles::old_kit(&slug)) { base += &format!("\nBu stildeki önceki filmin kodu. Zemin, ışık, yazı ve figür çizim işlevlerini parcalar.js dosyasına al, figürün hareketini İnsan hareketi kurallarına göre kur, sahneleri bu metin için yeni baştan kur:\n```js\n{}\n```\n", head(&old, 90_000)); }
     let film = json!({"type": "string", "description": "film.js dosyasının tamamı"});
@@ -238,8 +275,7 @@ pub fn make(run: &Run, project: i64, job: &Job, used: &mut Vec<Used>) -> Result<
         let mut slow = 0.0;
         if problems.is_empty() {
             code.write(&dir)?;
-            job.update(at + 0.12, "Deneme kareleri çiziliyor");
-            let report = inspect(&dir, &p, &material, job)?;
+            let report = inspect(&dir, &p, &material, job, at + 0.12)?;
             (problems, slow) = (report.problems, report.slowest);
         }
         if problems.is_empty() {
@@ -254,7 +290,7 @@ pub fn make(run: &Run, project: i64, job: &Job, used: &mut Vec<Used>) -> Result<
             // Gözden geçirme düzeltmesi bozduysa çalışan son sürüme dön.
             let Some(last) = good.take() else { return Err(invalid!("Animasyon {ROUNDS} turda düzelmedi. Son sorun: {}. Not yazıp yeniden deneyin veya başka stil seçin.", problems[0])); };
             last.write(&dir)?;
-            break inspect(&dir, &p, &material, job)?.slowest;
+            break inspect(&dir, &p, &material, job, at + 0.12)?.slowest;
         }
     };
     let mut out = output(round as i64);
@@ -320,7 +356,8 @@ pub fn film(run: &Run, visual: &Value, job: &Job) -> Result<()> {
     let mut command = styles::node();
     command.arg("core/render/video.mjs").arg(&dir).args(["--size", "1080x1920", "--fps", &fps.to_string(), "--workers", &workers.to_string(), "--out"]).arg(&target)
         .env("PATH", std::env::join_paths(path).map_err(|e| Error::Internal(e.to_string()))?).current_dir(styles::library());
-    let done = std::sync::Mutex::new([0f64; 8]);
+    let done = Mutex::new([0f64; 8]);
+    let turn = drawing(job, 0.0)?;
     ffmpeg::wait(&mut command, 3600, &|| job.cancelled(), &|l| {
         let mut parts = l.split_whitespace();
         if let (Some(w), Some(n)) = (parts.next().and_then(|w| w.strip_prefix('w')?.parse::<usize>().ok()), parts.next().and_then(|n| n.split('/').next()?.parse::<f64>().ok())) {
@@ -330,6 +367,7 @@ pub fn film(run: &Run, visual: &Value, job: &Job) -> Result<()> {
             job.update((k / total).min(0.99), &format!("Animasyon çiziliyor {k:.0} / {total:.0} kare"));
         }
     }).map_err(|e| match e { Error::Cancelled => e, e => invalid!("Animasyon çizilemedi: {e}") })?;
+    drop(turn);
     let file = config::assets().join(name);
     std::fs::rename(&target, &file)?;
     let style = styles::find(slug)?;
@@ -344,8 +382,10 @@ pub fn film(run: &Run, visual: &Value, job: &Job) -> Result<()> {
 /// Stilin ilk onaylı parçaları sonraki filmlere kalır; bir filme yapılan düzeltme seti değiştirmez.
 fn keep(dir: &Path, slug: &str) -> Result<()> {
     let (kit, parts) = (styles::kit(slug), dir.join("parcalar.js"));
-    if slug == OWN || kit.is_file() || !parts.is_file() { return Ok(()); }
+    if slug == OWN || kit.is_file() { return Ok(()); }
     std::fs::create_dir_all(kit.parent().unwrap())?;
+    // Tek dosyalı eski film düzeltildiyse çizimleri sonra ayrılır.
+    if !parts.is_file() { let old = styles::old_kit(slug); if !old.is_file() { std::fs::copy(dir.join("film.js"), old)?; } return Ok(()); }
     std::fs::copy(parts, &kit)?;
     Ok(())
 }

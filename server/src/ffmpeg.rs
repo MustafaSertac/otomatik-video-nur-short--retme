@@ -105,21 +105,42 @@ pub fn run(args: Vec<OsString>, with: Run) -> Result<()> {
     Err(Error::Internal(format!("FFmpeg hata verdi: {}", ADDRESS.replace_all(&tail, "<ses adresi>"))))
 }
 
-/// NVIDIA kodlayıcı gerçekten çalışıyorsa onu, yoksa x264'ü seçer.
-pub fn encoder() -> &'static str {
-    static FOUND: LazyLock<&str> = LazyLock::new(|| {
-        let works = command(&*EXE).args(["-loglevel", "error", "-f", "lavfi", "-i", "color=s=1080x1920:d=0.1", "-c:v", "h264_nvenc", "-f", "null", "-"])
-            .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success());
-        if works { "h264_nvenc" } else { "libx264" }
-    });
-    *FOUND
+/// Denenen ekran kartı kodlayıcıları, tercih sırasıyla.
+const CARDS: [(&str, &str); 3] = [("h264_nvenc", "NVIDIA ekran kartı"), ("h264_qsv", "Intel ekran kartı"), ("h264_amf", "AMD ekran kartı")];
+pub const CPU: &str = "libx264";
+
+/// Bu bilgisayarda bulunan ekran kartı kodlayıcısı.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Card { pub encoder: Option<&'static str>, pub name: &'static str, pub note: String }
+
+/// Hata yalnız eski sürücüdense gereken sürümü verir.
+pub fn needed_driver(log: &str) -> Option<&str> {
+    log.split("minimum required Nvidia driver for nvenc is ").nth(1)?.split(|c: char| !c.is_ascii_digit() && c != '.').next().filter(|v| !v.is_empty())
 }
 
-pub fn video_args(quality: u32) -> Vec<OsString> {
-    if encoder() == "h264_nvenc" {
-        args!["-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", quality, "-b:v", "0", "-pix_fmt", "yuv420p"]
-    } else {
-        args!["-c:v", "libx264", "-preset", "veryfast", "-crf", quality, "-pix_fmt", "yuv420p"]
+/// Her kodlayıcıyla birkaç kare dener; listede görünmesi çalıştığı anlamına gelmez. Sonuç saklanır, sürücü güncellenince stüdyo yeniden açılır.
+pub fn card() -> &'static Card {
+    static FOUND: LazyLock<Card> = LazyLock::new(|| {
+        let mut note = String::new();
+        for (encoder, name) in CARDS {
+            let mut a = args!["-hide_banner", "-loglevel", "error", "-nostdin", "-f", "lavfi", "-i", "color=s=1080x1920:r=30:d=0.2"];
+            a.extend(video_args(encoder, 20));
+            a.extend(args!["-f", "null", "-"]);
+            let Ok(out) = command(&*EXE).args(a).stdin(Stdio::null()).stdout(Stdio::null()).output() else { break };
+            if out.status.success() { return Card { encoder: Some(encoder), name, note }; }
+            if let Some(v) = needed_driver(&String::from_utf8_lossy(&out.stderr)) { note = format!("NVIDIA ekran kartınızı kullanmak için sürücüsünü {v} veya üstüne güncelleyip stüdyoyu yeniden açın."); }
+        }
+        Card { note, ..Default::default() }
+    });
+    &FOUND
+}
+
+pub fn video_args(encoder: &str, quality: u32) -> Vec<OsString> {
+    match encoder {
+        "h264_nvenc" => args!["-c:v", encoder, "-preset", "p5", "-rc", "vbr", "-cq", quality, "-b:v", "0", "-pix_fmt", "yuv420p"],
+        "h264_qsv" => args!["-c:v", encoder, "-preset", "medium", "-global_quality", quality, "-pix_fmt", "nv12"],
+        "h264_amf" => args!["-c:v", encoder, "-quality", "balanced", "-rc", "cqp", "-qp_i", quality, "-qp_p", quality, "-pix_fmt", "yuv420p"],
+        _ => args!["-c:v", CPU, "-preset", "veryfast", "-crf", quality, "-pix_fmt", "yuv420p"],
     }
 }
 

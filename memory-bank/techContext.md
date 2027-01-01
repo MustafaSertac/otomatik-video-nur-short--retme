@@ -26,7 +26,7 @@ cargo run --release -p arac -- akis # assets/ içindeki animasyonu yeniler; --pr
 docker compose up -d --wait         # PostgreSQL, Redis ve MinIO (başlatıcı bunu kendisi yapar)
 cargo run --release                 # Stüdyoyu kurar ve açar; Windows'ta baslat.cmd (--no-browser, --api)
 cargo run --release -- seed-yaz     # seed/ dosyalarını veritabanından üretir
-cargo test                          # saf, studyo, akis, araclar, redissiz; önce cargo build --examples (servisler açık olmalı)
+cargo test                          # saf, studyo, akis, araclar, redissiz (en çok iki paketi aynı anda başlatın, 100 bağlantı sınırı dolar); önce cargo build --examples ve npm --prefix frontend ci (servisler açık olmalı)
 cargo clippy --all-targets
 npm --prefix frontend run typecheck
 ```
@@ -37,9 +37,10 @@ npm --prefix frontend run typecheck
 - Çalışan `video-ekibi.exe` üzerine derlenemez. Deneme sunucusunu başka adla kopyalayıp çalıştırın.
 - `--api` dahil başlatıcı `docker compose up` çalıştırır. Başka parolayla açılan deneme sunucusu gerçek servisleri yeniden kurabilir; denemede başlatıcıyı kullanmayın.
 - Claude masaüstü uygulamasından `AppData` altına kurulan dosyayı yalnız o uygulama görür; dışarıdan açılan stüdyo bulamaz. Stüdyonun gereksinimlerini `AppData` altına kurmayın.
+- Docker Desktop'ı Claude masaüstü uygulamasının içinden doğrudan başlatmak `dockerInference` hatası verebilir; `explorer.exe` ile başlatınca açıldı (2027-01-01). Yine açılmazsa kapatın, `AppData/Local/Docker/run` klasörünü yeniden adlandırıp açın. "Reset to factory defaults" veritabanını siler.
 - Mağaza sürümü Python, `AppData/Local` içindeki Playwright tarayıcısını göremez; çizim araçlarını Node veya stüdyo üzerinden çalıştırın.
 - Git Bash `/core/` gibi desenleri Windows yoluna çevirir; `MSYS_NO_PATHCONV=1` kullanın.
-- Paketteki FFmpeg 9.0.2, NVENC için NVIDIA sürücüsü 610+ ister; eskiyse `libx264` kullanılır.
+- Paketteki FFmpeg 9.0.2, NVENC için NVIDIA sürücüsü 610+ ister; eskiyse sıradaki çalışan kodlayıcı (Intel QSV, AMD AMF), o da yoksa `libx264` kullanılır.
 - Gizli tarayıcı bölmesi ekranı saniyede bir yeniler; önizleme sayacı testte geride görünebilir.
 
 - Blender betik hatasında 0 ile çıkar; `sahneler.py` hatada 3 ile kapanır. İlk karede gölgelendirici derlemesi bir dakikayı bulabilir.
