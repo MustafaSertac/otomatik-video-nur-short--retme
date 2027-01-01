@@ -38,7 +38,7 @@ Ondan önce: kütüphane stillerinde hazır çizim parçaları (`parcalar.js`); 
 
 ## Sıradaki adım
 
-- Kullanıcının Claude aboneliği ve OpenCode Go anahtarı denemede geçersiz çıktı (2027-01-01). Yenileyince veya ChatGPT bağlayınca **Dene** ile sına, sonra bir video üret.
+- CLI programlarını geçerli bir hesapla **Dene** ile sına, sonra bir video üret.
 - Yeni insan hareketiyle bir Çöp Adam ve bir kütüphane filmi üretip izle (yalnız eski film kodlarıyla denendi, yapay zekâ çağrılmadı).
 - Aynı kütüphane stilinde art arda iki film üretip hazır parçaların kazandırdığı süreyi ölç. Kurulu beş eski stilin parçaları açılışta ayrıldığı için kazanç ilk filmde beklenir.
 - İki filmi gerçek yapay zekâyla aynı anda kodlat, süreyi ve kullanım sınırını izle.

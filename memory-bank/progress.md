@@ -37,7 +37,7 @@ _Son güncelleme: 2027-01-01_
 
 ## Doğrulanmamış
 
-- Codex ve OpenCode ile gerçek başarılı yanıt (Codex kurulu değil, OpenCode anahtarının süresi dolmuş); kurulum ve giriş pencerelerinin baştan sona kullanımı
+- Codex ve OpenCode ile gerçek başarılı yanıt; kurulum ve giriş pencerelerinin baştan sona kullanımı
 - ElevenLabs, OpenAI, Google, FLUX ve Runway'in gerçek servisleriyle üretim (anahtar yok; istek biçimleri resmî belgelerden alındı)
 - Yeni hareket kurallarıyla yapay zekânın yazdığı film; kütüphane stillerinde `hareket.js` kullanımı
 - Hazır parçaların gerçek filmde kazandırdığı süre ve yapay zekânın iki dosyayı doğru ayırması
