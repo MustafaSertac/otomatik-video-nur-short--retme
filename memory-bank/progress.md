@@ -12,6 +12,7 @@ _Son güncelleme: 2027-01-01_
 - Stüdyo: Rust arka uç, Next.js panel, çift tıkla açılan `baslat.cmd`. Stüdyo testleri: 25 saf, uçtan uca stüdyo, 13 bölümlük akış, 6 bölümlük ücretli araçlar, Redis'siz çalışma; hepsi geçiyor (2027-01-01)
 - Akışlar: 9 adım, dört erişim yöntemi, onay, konu listesi, sürdürme; biten videoyu revize etme ve yeniden üretme (ikisinde de görüntü ve animasyon stili değişebilir), önceki sürümler
 - **Videolarım** listesinde küçük resimler: videonun 3. saniyesindeki kare ilk istekte çıkarılır, `outputs/` içinde `.thumb.jpg` olarak saklanır; eski videolarda da çalışır (2026-12-27)
+- Üst çubukta **Geri** düğmesi: sırayla geri dönüş ve doğrudan açılan sayfadan **Video yap** ekranına geçiş tarayıcıda denendi (2027-01-01)
 - Çizim tarayıcısı hatası giderildi: tarayıcı kütüphane klasörüne kuruldu, takılan 8, 11 ve 12 numaralı filmlerin kodu onunla kare çizdi (2026-12-27). Kalın Yağlı Boya stiliyle 58 sn'lik film stüdyoda üretildi: kodlama ve denetim 8,5 dk (1 tur), çizim ve kurgu yaklaşık 4 dk
 - Hazır çizim parçaları: kod ve testler hazır, sahte yapay zekâyla denendi (2026-12-27). Eski dört kütüphane filminde yeniden kullanılabilir çizimler satırların yaklaşık yarısıydı
 - Eski filmden parça ayırma: kurulu beş stilin beşinde de kareler birebir aynı; kodun yüzde 49–76'sı hazır parçaya geçti, stil başına 14–20 sn, yapay zekâ kullanılmadı (2027-01-01)
@@ -38,7 +39,7 @@ _Son güncelleme: 2027-01-01_
 ## Doğrulanmamış
 
 - Docker kurulumunda Claude oturumu ve yapay zekânın yazdığı film; WebGL yasağının kütüphane stillerinin görünüşüne etkisi; imajı yayımlayan GitHub iş akışı; Linux sunucu ve macOS
-- Codex ve OpenCode ile gerçek başarılı yanıt (Codex kurulu değil, OpenCode anahtarının süresi dolmuş); kurulum ve giriş pencerelerinin baştan sona kullanımı
+- Codex ve OpenCode ile gerçek başarılı yanıt; kurulum ve giriş pencerelerinin baştan sona kullanımı
 - ElevenLabs, OpenAI, Google, FLUX ve Runway'in gerçek servisleriyle üretim (anahtar yok; istek biçimleri resmî belgelerden alındı)
 - Yeni hareket kurallarıyla yapay zekânın yazdığı film; kütüphane stillerinde `hareket.js` kullanımı
 - Hazır parçaların gerçek filmde kazandırdığı süre ve yapay zekânın iki dosyayı doğru ayırması

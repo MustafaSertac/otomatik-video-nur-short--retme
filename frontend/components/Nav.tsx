@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Back } from "@/components/Back";
 import { api, type RunRow } from "@/lib/api";
 
 // Her başlık, altındaki sayfalarla birlikte
@@ -29,6 +30,7 @@ export function Nav() {
   return (
     <>
       <header className="nav">
+        <Back />
         <Link href="/" className="brand">Video Ekibi</Link>
         <nav aria-label="Ana menü">
           {LINKS.map(([label, list]) => (
