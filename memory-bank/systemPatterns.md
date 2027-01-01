@@ -98,7 +98,7 @@ Stüdyo'nun Ayarlar ekranından (`frontend/app/ayarlar`) ayrıdır; ikisi veri p
 - İmaj değişkenleri: `STUDIO_ENV` (.env yeri), `STUDIO_SECRETS`, `STUDIO_NO_GPU=1`, `STUDIO_HOST_ADDRESS`. Sonuncusu yerel yapay zekâ isteğini konteynerden bilgisayara yönlendirir (`ai::reach`); kayıtlı adres `127.0.0.1` kalır.
 - `STUDIO_NO_GPU=1` iken film kodunda WebGL ve three.js yasaktır (`animate::needs_card`): işlemciyle bir kare 18 saniyeyi aşabiliyor.
 - CLI programları imaja konmaz, kalıcı birime kurulur: Claude için `claude-baglan`, hepsi için panelin gösterdiği `docker compose exec` komutları (`cli::shown`, `config::docker`).
-- Panel yalnız `127.0.0.1` adresine açılır, çünkü giriş ekranı yoktur. API'nin adres denetimi bunu tek başına sağlamaz: panel `Host` başlığını değiştirerek iletir.
+- Panel yalnız `127.0.0.1` adresine açılır, çünkü giriş ekranı yoktur. Panel `/api` isteğini yalnız `localhost` veya `127.0.0.1` adıyla gelirse iletir (`next.config.ts`, `has`); iletirken `Host` değiştiği için API yabancı adı göremez. Denetim `proxy.ts` ile yapılmaz, büyük yüklemeleri keser.
 - İmaj `.github/workflows/studyo-imaji.yml` ile yalnız elle veya `studyo-v*` etiketiyle yayımlanır (`ghcr.io/mustafasertac/video-ekibi-studyo`, amd64).
 
 ## Animasyon

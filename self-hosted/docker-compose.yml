@@ -46,7 +46,7 @@ services:
     extra_hosts:
       - host.docker.internal:host-gateway
     ports:
-      # Panelde giriş ekranı yoktur. 127.0.0.1 kısmını silerseniz ağdaki herkes kullanabilir.
+      # Panelde giriş ekranı yoktur; 127.0.0.1 kısmını silmeyin.
       - 127.0.0.1:${STUDYO_PORT:-3000}:3000
     volumes:
       - veri:/veri

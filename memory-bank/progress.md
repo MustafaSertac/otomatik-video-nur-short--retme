@@ -20,6 +20,8 @@ _Son güncelleme: 2027-01-01_
 - Ekran kartı seçeneği: bu bilgisayarda Intel QSV seçiliyor (NVIDIA sürücüsü 512.89, gereken 610+). 15 sn'lik videoda QSV 4,2 sn, işlemci 4,7 sn; QSV dosyası yüzde 22 büyük, yani kazanç küçük (2027-01-01)
 - Docker kurulumu: boş kurulum açıldı, kitap sesi indirilip 24,5 sn'lik video üretildi, çizim tarayıcısı, Claude CLI, Codex ve OpenCode kuruldu, Ollama'ya ulaşıldı; imaj yenilenince proje, video ve anahtarlar korundu. Kare başına çizim: Çöp Adam 0,13 sn, WebGL'li kütüphane filmleri 0,6 ile 18 sn üzeri; bu yüzden konteynerde WebGL yasak (2027-01-01)
 - CLI ile yapay zekâ seçimi: Claude, Codex, OpenCode. Algılama ve hata iletileri bu bilgisayardaki gerçek Claude ve OpenCode ile, başarılı yanıt yalnız sahte programlarla denendi (2027-01-01)
+- Stüdyo imajı GitHub iş akışıyla yayımlandı ve girişsiz indirilebiliyor; iş akışı boş Linux kurulumunu da denedi (2027-01-01)
+- Panel yabancı site adıyla gelen `/api` isteklerini reddediyor; doğru ve yabancı adreslerle denendi; 2.0.1 imajından itibaren (2027-01-01)
 - 3B sahneler: 12 hazır Blender klibi (18 MB, depoda), Ayarlar'dan tek tıkla kurulan ve kaldırılan Blender, bilgisayara ve konuya göre "önerilir / önerilmez" etiketi. Panelden gerçek kurulum, 19 sn'lik klipli ve özel çizimli video, iptal, sürdürme ve kaldırma denendi (yapay zekâ yanıtları sahte); GTX 1650'de 45 sn'lik video için ölçülen çizim süresi yaklaşık 17 dk (2026-12-27)
 - Eş zamanlı film kodlama (1–4, Ayarlar'dan): sayı sınırı ve tek tek çizim sahte işlerle test edildi (2026-12-27)
 - Doğa videoları: Wikimedia kaynağı (iletişim adresi ister), izin ayarı, siteden elle indirip ekleme. Gerçek arama ve bir şelale videosunun indirilmesi denendi (2026-12-27)
@@ -38,7 +40,7 @@ _Son güncelleme: 2027-01-01_
 
 ## Doğrulanmamış
 
-- Docker kurulumunda Claude, Codex ve OpenCode oturumu ve yapay zekânın yazdığı film; WebGL yasağının kütüphane stillerinin görünüşüne etkisi; imajı yayımlayan GitHub iş akışı; Linux sunucu ve macOS
+- Docker kurulumunda Claude, Codex ve OpenCode oturumu ve yapay zekânın yazdığı film; WebGL yasağının kütüphane stillerinin görünüşüne etkisi; macOS
 - Codex ve OpenCode ile gerçek başarılı yanıt; kurulum ve giriş pencerelerinin baştan sona kullanımı
 - ElevenLabs, OpenAI, Google, FLUX ve Runway'in gerçek servisleriyle üretim (anahtar yok; istek biçimleri resmî belgelerden alındı)
 - Yeni hareket kurallarıyla yapay zekânın yazdığı film; kütüphane stillerinde `hareket.js` kullanımı

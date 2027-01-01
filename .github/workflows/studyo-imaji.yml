@@ -28,6 +28,10 @@ jobs:
           docker compose -f self-hosted/docker-compose.yml up -d --wait --wait-timeout 300 || { docker compose -f self-hosted/docker-compose.yml logs; exit 1; }
           curl -fsS http://127.0.0.1:3000/ -o /dev/null
           curl -fsS http://127.0.0.1:3000/api/status
+          # Yabancı adla gelen istek yanıtlanmamalı.
+          for ad in kotu.example localhost.kotu.example; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $ad" http://127.0.0.1:3000/api/status)" = 404
+          done
       - name: Yayımla
         env:
           ANAHTAR: ${{ secrets.GITHUB_TOKEN }}

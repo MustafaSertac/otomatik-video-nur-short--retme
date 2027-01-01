@@ -6,7 +6,9 @@ const config: NextConfig = {
   turbopack: { root: __dirname },
   allowedDevOrigins: ["127.0.0.1"],
   experimental: { proxyTimeout: 300_000 },
-  rewrites: async () => [{ source: "/api/:path*", destination: `${api}/api/:path*` }],
+  // İletirken Host başlığı değiştiği için API yabancı adı göremez; kendi alan adını bu bilgisayara yönlendiren
+  // bir site verileri okuyamasın diye denetim burada yapılır. proxy.ts büyük yüklemeleri keseceği için kullanılmaz.
+  rewrites: async () => [{ source: "/api/:path*", has: [{ type: "host", value: "(?:localhost|127\\.0\\.0\\.1)" }], destination: `${api}/api/:path*` }],
 };
 
 export default config;
