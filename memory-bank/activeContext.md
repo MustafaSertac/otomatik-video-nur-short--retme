@@ -6,7 +6,9 @@ _Son güncelleme: 2027-01-01_
 
 Stüdyo Rust'a taşındı ve otomatik akışlar çalışıyor: konu yazılıyor, video çıkıyor. Kullanım: [docs/studyo.md](../docs/studyo.md), [docs/akislar.md](../docs/akislar.md).
 
-Son eklenen (kullanıcı isteği, hız için): hazır çizim parçaları eski filmlerden kendiliğinden ayrılır; ücretli fotoğraflar ve film kodlama eş zamanlı (Ayarlar → **Animasyon hızı**); ekran kartıyla kodlama Ayarlar'da seçenek.
+Son eklenen (kullanıcı isteği): **CLI ile** seçilince Claude, ChatGPT (Codex) veya OpenCode seçilir; stüdyo kurulum, giriş ve denemeyi adım adım yaptırır (`cli.rs`, `CliPanel.tsx`).
+
+Ondan önce (kullanıcı isteği, hız için): hazır çizim parçaları eski filmlerden kendiliğinden ayrılır; ücretli fotoğraflar ve film kodlama eş zamanlı (Ayarlar → **Animasyon hızı**); ekran kartıyla kodlama Ayarlar'da seçenek.
 
 Ondan önce: 3B sahneler (`blender.rs`, `server/kits/blender/`).
 
@@ -34,6 +36,7 @@ Ondan önce: kütüphane stillerinde hazır çizim parçaları (`parcalar.js`); 
 
 ## Sıradaki adım
 
+- Kullanıcının Claude aboneliği ve OpenCode Go anahtarı denemede geçersiz çıktı (2027-01-01). Yenileyince veya ChatGPT bağlayınca **Dene** ile sına, sonra bir video üret.
 - Yeni insan hareketiyle bir Çöp Adam ve bir kütüphane filmi üretip izle (yalnız eski film kodlarıyla denendi, yapay zekâ çağrılmadı).
 - Aynı kütüphane stilinde art arda iki film üretip hazır parçaların kazandırdığı süreyi ölç. Kurulu beş eski stilin parçaları açılışta ayrıldığı için kazanç ilk filmde beklenir.
 - İki filmi gerçek yapay zekâyla aynı anda kodlat, süreyi ve kullanım sınırını izle.
